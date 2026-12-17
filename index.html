@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WENSE — Checklist Operacional & Escala 5x2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen antialiased selection:bg-red-600 selection:text-white">
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col px-4 py-5">
+    <div id="auth-screen" class="my-auto bg-neutral-900 border border-neutral-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-red-600 flex items-center justify-center font-black text-lg tracking-tight">W</div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-wide text-white">WENSE</h1>
+            <p class="text-xs text-neutral-400">Checklist Operacional • Escala 5x2</p>
+          </div>
+        </div>
+        <span id="sync-badge-login" class="text-[11px] px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-300 border border-neutral-700">Local</span>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-neutral-300 mb-1.5">Quem está a entrar?</label>
+        <select id="login-user" class="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-red-500">
+          <option value="Uri">Uri (Acesso Full)</option>
+          <option value="Beto">Beto (Operacional)</option>
+          <option value="Lucas">Lucas (Operacional)</option>
+          <option value="Joselito">Joselito (Operacional)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-neutral-300 mb-1.5">PIN de 4 dígitos (padrão: 1234)</label>
+        <input id="login-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" class="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest focus:outline-none focus:border-red-500" />
+      </div>
+
+      <p id="auth-msg" class="text-xs text-red-400 min-h-[1rem]"></p>
+
+      <button id="btn-login" type="button" class="w-full bg-red-600 hover:bg-red-500 active:scale-[0.99] text-white font-bold py-3 rounded-xl text-sm transition">
+        Entrar no Checklist
+      </button>
+
+      <div class="flex items-center justify-between pt-2 border-t border-neutral-800 text-xs">
+        <button id="btn-forgot-pin" type="button" class="text-neutral-400 hover:text-white underline">Esqueci a senha</button>
+        <button id="btn-open-change-pin-login" type="button" class="text-amber-400 hover:text-amber-300 font-semibold">Trocar senha</button>
+      </div>
+    </div>
+
+    <div id="main-screen" class="hidden flex-1 flex flex-col space-y-4">
+      <header class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black shrink-0">W</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm tracking-wide">WENSE</span>
+              <span id="sync-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-neutral-800 text-neutral-300 border border-neutral-700">Sincronizando...</span>
+            </div>
+            <p id="session-info" class="text-xs text-neutral-400 truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-change-pin" type="button" title="Trocar PIN" class="px-2.5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold">PIN</button>
+          <button id="btn-logout" type="button" class="px-2.5 py-2 rounded-xl bg-neutral-800 hover:bg-red-950 hover:text-red-300 text-xs font-semibold">Sair</button>
+        </div>
+      </header>
+
+      <section id="scale-controls" class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-red-400">Escala 5x2 • Ciclo de 3 Semanas</p>
+            <p id="scale-summary" class="text-xs text-neutral-300 mt-0.5"></p>
+          </div>
+          <button id="btn-swap-today" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold shrink-0">
+            Trocar Hoje
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-week="0" type="button" class="week-btn py-1.5 rounded-lg text-xs font-bold border">Sem 1</button>
+          <button data-week="1" type="button" class="week-btn py-1.5 rounded-lg text-xs font-bold border">Sem 2</button>
+          <button data-week="2" type="button" class="week-btn py-1.5 rounded-lg text-xs font-bold border">Sem 3</button>
+        </div>
+
+        <div class="grid grid-cols-6 gap-1.5">
+          <button data-day="0" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Seg</button>
+          <button data-day="1" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Ter</button>
+          <button data-day="2" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Qua</button>
+          <button data-day="3" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Qui</button>
+          <button data-day="4" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Sex</button>
+          <button data-day="5" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Sáb</button>
+        </div>
+      </section>
+
+      <nav id="staff-tabs" class="grid grid-cols-4 gap-1.5">
+        <button data-tab="Beto" type="button" class="tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate">Beto</button>
+        <button data-tab="Lucas" type="button" class="tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate">Lucas</button>
+        <button data-tab="Joselito" type="button" class="tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate">Joselito</button>
+        <button data-tab="Painel" type="button" class="tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate">Painel Uri</button>
+      </nav>
+
+      <main id="content-area" class="flex-1 space-y-3"></main>
+
+      <div id="uri-footer-actions" class="hidden grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-reset-day" type="button" class="py-2.5 px-3 rounded-xl bg-neutral-900 border border-neutral-700 text-xs font-bold text-neutral-200 hover:bg-neutral-800">
+          Resetar Dia
+        </button>
+        <button id="btn-send-uri-report" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+          Resumo p/ Uri (WhatsApp)
+        </button>
+      </div>
+    </div>
+
+    <div id="pin-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+      <div class="w-full max-w-sm bg-neutral-900 border border-neutral-700 rounded-2xl p-5 space-y-3.5">
+        <h2 class="text-base font-extrabold text-white">Trocar PIN de Acesso</h2>
+        <input id="pin-modal-user" type="text" readonly class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-400" />
+        <input id="pin-current" type="password" inputmode="numeric" maxlength="4" placeholder="PIN atual (ex.: 1234)" class="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white" />
+        <input id="pin-new" type="password" inputmode="numeric" maxlength="4" placeholder="Novo PIN de 4 dígitos" class="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white" />
+        <p id="pin-modal-msg" class="text-xs text-amber-400 min-h-[1rem]"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-pin-cancel" type="button" class="py-2.5 rounded-xl bg-neutral-800 text-xs font-bold">Cancelar</button>
+          <button id="btn-pin-save" type="button" class="py-2.5 rounded-xl bg-red-600 text-xs font-bold text-white">Salvar PIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAHgM6xEqBDc4KYYfCI6FJxq_IgA2ePJgI",
+      authDomain: "appvendedoreswense.firebaseapp.com",
+      projectId: "appvendedoreswense",
+      storageBucket: "appvendedoreswense.firebasestorage.app",
+      messagingSenderId: "903165367802",
+      appId: "1:903165367802:web:88977d2b67744f398b0043"
+    };
+
+    const STAFF = ["Beto", "Lucas", "Joselito"];
+    const PHONES = {
+      Uri: "5573981120675",
+      Beto: "5573991805533",
+      Lucas: "5573991090859",
+      Joselito: "5573981421640"
+    };
+    const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+    const BASE_TASKS = [
+      { id: "abertura", title: "Abertura e conferência inicial da loja", area: "Abertura", critical: false },
+      { id: "vitrine", title: "Limpeza de balcões, vitrines e organização de instrumentos", area: "Limpeza", critical: false },
+      { id: "manutencao", title: "Conferência de cabos, cordas, afinadores e áudio", area: "Manutenção", critical: false },
+      { id: "deposito", title: "Trancar portas e conferir segurança dos depósitos do estúdio", area: "Segurança", critical: true },
+      { id: "fechamento", title: "Fechamento geral, luzes, ar-condicionado e alarme", area: "Fechamento", critical: false }
+    ];
+
+    // Cada semana (0, 1, 2) define quais dias da semana (0..5) cada funcionário está de folga.
+    const OFF_SCHEDULE = {
+      0: { Beto: [5], Lucas: [0], Joselito: [1] },
+      1: { Beto: [1], Lucas: [5], Joselito: [2] },
+      2: { Beto: [2], Lucas: [3], Joselito: [5] }
+    };
+
+    const STORAGE_KEY = "wense_checklist_state_v1";
+    const SESSION_KEY = "wense_checklist_session_v1";
+
+    function defaultState() {
+      return {
+        weekIndex: 0,
+        dayIndex: 0,
+        activeTab: "Beto",
+        pins: { Uri: "1234", Beto: "1234", Lucas: "1234", Joselito: "1234" },
+        swaps: {},
+        records: {}
+      };
+    }
+
+    let state = loadLocalState();
+    let currentUser = loadSession();
+    let db = null;
+    let docRef = null;
+    let isRemoteUpdating = false;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed, pins: { ...defaultState().pins, ...(parsed.pins || {}) } };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadSession() {
+      try {
+        return sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveSession(user) {
+      try {
+        if (user) {
+          sessionStorage.setItem(SESSION_KEY, user);
+          localStorage.setItem(SESSION_KEY, user);
+        } else {
+          sessionStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem(SESSION_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function setSyncBadge(statusText, mode) {
+      const clsMap = {
+        live: "bg-emerald-950/80 text-emerald-300 border-emerald-700/60",
+        sync: "bg-amber-950/80 text-amber-300 border-amber-700/60",
+        local: "bg-neutral-800 text-neutral-300 border-neutral-700"
+      };
+      [document.getElementById("sync-badge"), document.getElementById("sync-badge-login")].forEach((el) => {
+        if (!el) return;
+        el.textContent = statusText;
+        el.className = `text-[10px] px-2 py-0.5 rounded-full border ${clsMap[mode] || clsMap.local}`;
+      });
+    }
+
+    function initFirebaseSync() {
+      try {
+        if (typeof firebase === "undefined" || !firebaseConfig.apiKey) {
+          setSyncBadge("Local", "local");
+          return;
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        db = firebase.firestore();
+        docRef = db.collection("wense_checklist").doc("estado_atual");
+        setSyncBadge("Sincronizando...", "sync");
+
+        docRef.onSnapshot(
+          (snap) => {
+            if (snap.exists) {
+              isRemoteUpdating = true;
+              const remote = snap.data() || {};
+              state = {
+                ...defaultState(),
+                ...remote,
+                pins: { ...defaultState().pins, ...(remote.pins || {}) },
+                swaps: remote.swaps || {},
+                records: remote.records || {}
+              };
+              saveLocalState();
+              renderAll();
+              isRemoteUpdating = false;
+            } else {
+              docRef.set(state, { merge: true }).catch(() => {});
+            }
+            setSyncBadge("Ao vivo", "live");
+          },
+          () => {
+            setSyncBadge("Local", "local");
+          }
+        );
+      } catch (e) {
+        setSyncBadge("Local", "local");
+      }
+    }
+
+    function persistState() {
+      saveLocalState();
+      if (!docRef || isRemoteUpdating) return;
+      setSyncBadge("Sincronizando...", "sync");
+      docRef
+        .set(state, { merge: true })
+        .then(() => setSyncBadge("Ao vivo", "live"))
+        .catch(() => setSyncBadge("Local", "local"));
+    }
+
+    function getDayKey(weekIdx = state.weekIndex, dayIdx = state.dayIndex) {
+      return `s${weekIdx + 1}_d${dayIdx + 1}`;
+    }
+
+    function isOffDuty(person, weekIdx = state.weekIndex, dayIdx = state.dayIndex) {
+      const offDays = (OFF_SCHEDULE[weekIdx] && OFF_SCHEDULE[weekIdx][person]) || [];
+      return offDays.includes(dayIdx);
+    }
+
+    function getEffectiveAssignments(weekIdx = state.weekIndex, dayIdx = state.dayIndex) {
+      const key = getDayKey(weekIdx, dayIdx);
+      const customSwap = state.swaps[key];
+      const working = STAFF.filter((p) => !isOffDuty(p, weekIdx, dayIdx));
+      const off = STAFF.filter((p) => isOffDuty(p, weekIdx, dayIdx));
+
+      // Diluição 50/50 das tarefas de quem está de folga entre os presentes, ou cobertura do Uri se faltar alguém
+      const assignments = {};
+      STAFF.forEach((p) => {
+        assignments[p] = BASE_TASKS.map((t) => ({ ...t, extraFromOff: false, coveredByUri: false }));
+      });
+
+      if (customSwap && customSwap.absentPerson && customSwap.coverBy) {
+        const absent = customSwap.absentPerson;
+        const cover = customSwap.coverBy;
+        assignments[absent] = [];
+        const coveredTasks = BASE_TASKS.map((t) => ({
+          ...t,
+          extraFromOff: true,
+          coveredByUri: cover === "Uri"
+        }));
+        if (cover === "Uri") {
+          assignments.Uri = coveredTasks;
+        } else {
+          assignments[cover] = [...assignments[cover], ...coveredTasks];
+        }
+        return { assignments, working, off, customSwap };
+      }
+
+      off.forEach((offPerson) => {
+        assignments[offPerson] = [];
+        if (working.length >= 2) {
+          BASE_TASKS.forEach((task, idx) => {
+            const target = working[idx % working.length];
+            assignments[target].push({ ...task, extraFromOff: true, coveredByUri: false });
+          });
+        } else if (working.length === 1) {
+          BASE_TASKS.forEach((task) => {
+            assignments[working[0]].push({ ...task, extraFromOff: true, coveredByUri: false });
+          });
+        } else {
+          assignments.Uri = BASE_TASKS.map((t) => ({ ...t, extraFromOff: true, coveredByUri: true }));
+        }
+      });
+
+      return { assignments, working, off, customSwap: null };
+    }
+
+    function getTaskRecord(person, taskId, idx) {
+      const key = `${getDayKey()}_${person}_${taskId}_${idx}`;
+      return state.records[key] || { status: "open", reason: "", time: "" };
+    }
+
+    function setTaskRecord(person, taskId, idx, patch) {
+      const key = `${getDayKey()}_${person}_${taskId}_${idx}`;
+      const prev = state.records[key] || { status: "open", reason: "", time: "" };
+      state.records[key] = { ...prev, ...patch };
+      persistState();
+      renderMain();
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return d.toTimeString().slice(0, 5);
+    }
+
+    function buildWhatsAppUrl(phone, text) {
+      return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+    }
+
+    function renderAuth() {
+      const authEl = document.getElementById("auth-screen");
+      const mainEl = document.getElementById("main-screen");
+      if (currentUser) {
+        authEl.classList.add("hidden");
+        mainEl.classList.remove("hidden");
+      } else {
+        authEl.classList.remove("hidden");
+        mainEl.classList.add("hidden");
+      }
+    }
+
+    function renderControls() {
+      const isUri = currentUser === "Uri";
+      const scaleControls = document.getElementById("scale-controls");
+      const staffTabs = document.getElementById("staff-tabs");
+      const footerActions = document.getElementById("uri-footer-actions");
+
+      document.getElementById("session-info").textContent = `${currentUser} • ${isUri ? "Acesso Full" : "Acesso Restrito"}`;
+
+      scaleControls.classList.toggle("hidden", !isUri);
+      staffTabs.classList.toggle("hidden", !isUri);
+      footerActions.classList.toggle("hidden", !isUri);
+
+      if (!isUri) return;
+
+      const { working, off, customSwap } = getEffectiveAssignments();
+      document.getElementById("scale-summary").textContent = customSwap
+        ? `Cobertura ativa: ${customSwap.coverBy} cobre ${customSwap.absentPerson}`
+        : `Trabalham: ${working.join(", ") || "Uri"} • Folga: ${off.join(", ") || "Ninguém"}`;
+
+      document.querySelectorAll(".week-btn").forEach((btn) => {
+        const w = Number(btn.dataset.week);
+        const active = w === state.weekIndex;
+        btn.className = `week-btn py-1.5 rounded-lg text-xs font-bold border ${
+          active ? "bg-red-600 text-white border-red-500" : "bg-neutral-950 text-neutral-300 border-neutral-800"
+        }`;
+      });
+
+      document.querySelectorAll(".day-btn").forEach((btn) => {
+        const d = Number(btn.dataset.day);
+        const active = d === state.dayIndex;
+        btn.className = `day-btn py-1.5 rounded-lg text-xs font-semibold border ${
+          active ? "bg-white text-neutral-950 border-white" : "bg-neutral-950 text-neutral-300 border-neutral-800"
+        }`;
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const tab = btn.dataset.tab;
+        const active = tab === state.activeTab;
+        btn.className = `tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate ${
+          active ? "bg-red-600 text-white border-red-500" : "bg-neutral-900 text-neutral-300 border-neutral-800"
+        }`;
+      });
+    }
+
+    function renderPersonChecklist(person, isRestrictedSelfView) {
+      const container = document.getElementById("content-area");
+      const { assignments, off, customSwap } = getEffectiveAssignments();
+
+      if (isRestrictedSelfView && off.includes(person) && (!customSwap || customSwap.absentPerson === person)) {
+        container.innerHTML = `
+          <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 text-center space-y-2">
+            <p class="text-base font-extrabold text-emerald-400">Hoje é seu dia de folga!</p>
+            <p class="text-xs text-neutral-300">Aproveite o descanso. As tarefas de hoje já foram redistribuídas na escala 5x2.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const tasks = assignments[person] || [];
+      if (tasks.length === 0) {
+        container.innerHTML = `
+          <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 text-center space-y-1.5">
+            <p class="text-sm font-bold text-neutral-200">${person} está de folga neste dia</p>
+            <p class="text-xs text-neutral-400">Sem tarefas atribuídas para este perfil na escala atual.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const doneCount = tasks.filter((t, idx) => getTaskRecord(person, t.id, idx).status === "done").length;
+
+      const cardsHtml = tasks
+        .map((task, idx) => {
+          const rec = getTaskRecord(person, task.id, idx);
+          const isDone = rec.status === "done";
+          const isPending = rec.status === "pending";
+          const borderClass = task.critical
+            ? "border-amber-500/50 bg-amber-950/15"
+            : "border-neutral-800 bg-neutral-900";
+
+          return `
+            <div class="border ${borderClass} rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-neutral-800 text-neutral-300">${task.area}</span>
+                    ${task.extraFromOff ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">Extra da folga</span>` : ""}
+                    ${task.critical ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-red-600/20 text-red-300 border border-red-500/30">Segurança Estúdio</span>` : ""}
+                  </div>
+                  <p class="text-sm font-semibold ${isDone ? "line-through text-neutral-400" : "text-white"}">${task.title}</p>
+                </div>
+                ${rec.time ? `<span class="text-[11px] text-neutral-400 shrink-0">${rec.time}</span>` : ""}
+              </div>
+
+              ${isPending && rec.reason ? `<p class="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/40 rounded-lg px-2.5 py-1.5">Motivo: ${rec.reason}</p>` : ""}
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" data-action="done" data-person="${person}" data-task="${task.id}" data-idx="${idx}" class="task-action py-2 rounded-xl text-xs font-extrabold ${
+                  isDone ? "bg-emerald-600 text-white" : "bg-neutral-800 hover:bg-emerald-700 text-neutral-200"
+                }">
+                  ${isDone ? "✓ Concluído" : "Marcar OK"}
+                </button>
+                <button type="button" data-action="pending" data-person="${person}" data-task="${task.id}" data-idx="${idx}" class="task-action py-2 rounded-xl text-xs font-extrabold ${
+                  isPending ? "bg-amber-500 text-neutral-950" : "bg-neutral-800 hover:bg-amber-600 hover:text-neutral-950 text-neutral-200"
+                }">
+                  Pendente
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const summaryText = `WENSE — Resumo de ${person} (${DAYS[state.dayIndex]}, Sem ${state.weekIndex + 1}): ${doneCount}/${tasks.length} concluídas.`;
+      const waHref = buildWhatsAppUrl(PHONES.Uri, summaryText);
+
+      container.innerHTML = `
+        <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-neutral-400">Checklist de ${person}</p>
+            <p class="text-sm font-extrabold text-white">${doneCount} de ${tasks.length} tarefas concluídas</p>
+          </div>
+          <a href="${waHref}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+            Enviar Resumo
+          </a>
+        </div>
+        ${cardsHtml}
+      `;
+
+      container.querySelectorAll(".task-action").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = btn.dataset.person;
+          const tId = btn.dataset.task;
+          const idx = Number(btn.dataset.idx);
+          const action = btn.dataset.action;
+
+          if (action === "done") {
+            setTaskRecord(p, tId, idx, { status: "done", reason: "", time: nowTimeStr() });
+          } else {
+            const reason = prompt("Qual o motivo da pendência?") || "Sem observação";
+            setTaskRecord(p, tId, idx, { status: "pending", reason, time: nowTimeStr() });
+          }
+        });
+      });
+    }
+
+    function renderUriPanel() {
+      const container = document.getElementById("content-area");
+      const { assignments, off } = getEffectiveAssignments();
+
+      const rowsHtml = STAFF.map((person) => {
+        const tasks = assignments[person] || [];
+        const done = tasks.filter((t, i) => getTaskRecord(person, t.id, i).status === "done").length;
+        const pending = tasks
+          .map((t, i) => ({ t, r: getTaskRecord(person, t.id, i) }))
+          .filter((x) => x.r.status === "pending");
+
+        const chargeMsg = `Olá ${person}, conferindo seu checklist de hoje na WENSE (${done}/${tasks.length} concluídas). Pode atualizar as pendências?`;
+        const chargeLink = buildWhatsAppUrl(PHONES[person], chargeMsg);
+
+        return `
+          <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-sm font-extrabold text-white">${person}</p>
+                <p class="text-xs text-neutral-400">${
+                  off.includes(person) && tasks.length === 0
+                    ? "Folga no dia"
+                    : `${done}/${tasks.length} tarefas feitas`
+                }</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-reset-pin="${person}" class="reset-pin-btn px-2.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-[11px] font-bold text-amber-300">
+                  Reset PIN
+                </button>
+                <a href="${chargeLink}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
+                  Cobrar Zap
+                </a>
+              </div>
+            </div>
+            ${
+              pending.length
+                ? `<div class="text-xs text-amber-300 space-y-1 border-t border-neutral-800 pt-2">
+                    ${pending.map((x) => `<p>• ${x.t.title}: <b>${x.r.reason || "Pendente"}</b></p>`).join("")}
+                   </div>`
+                : `<p class="text-[11px] text-neutral-500">Sem pendências registradas.</p>`
+            }
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = rowsHtml;
+
+      container.querySelectorAll(".reset-pin-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetPerson = btn.dataset.resetPin;
+          state.pins[targetPerson] = "1234";
+          persistState();
+          alert(`PIN de ${targetPerson} redefinido para 1234.`);
+        });
+      });
+    }
+
+    function renderMain() {
+      if (!currentUser) return;
+      renderControls();
+      if (currentUser === "Uri") {
+        if (state.activeTab === "Painel") {
+          renderUriPanel();
+        } else {
+          renderPersonChecklist(state.activeTab, false);
+        }
+      } else {
+        renderPersonChecklist(currentUser, true);
+      }
+    }
+
+    function renderAll() {
+      renderAuth();
+      renderMain();
+    }
+
+    function openPinModal(targetUser) {
+      document.getElementById("pin-modal-user").value = targetUser;
+      document.getElementById("pin-current").value = "";
+      document.getElementById("pin-new").value = "";
+      document.getElementById("pin-modal-msg").textContent = "";
+      document.getElementById("pin-modal").classList.remove("hidden");
+    }
+
+    function closePinModal() {
+      document.getElementById("pin-modal").classList.add("hidden");
+    }
+
+    document.getElementById("btn-login").addEventListener("click", () => {
+      const user = document.getElementById("login-user").value;
+      const pin = document.getElementById("login-pin").value.trim();
+      const msgEl = document.getElementById("auth-msg");
+
+      if (state.pins[user] === pin) {
+        msgEl.textContent = "";
+        currentUser = user;
+        saveSession(user);
+        document.getElementById("login-pin").value = "";
+        renderAll();
+      } else {
+        msgEl.textContent = "PIN incorreto. Tente novamente ou use 'Esqueci a senha'.";
+      }
+    });
+
+    document.getElementById("btn-forgot-pin").addEventListener("click", () => {
+      const user = document.getElementById("login-user").value;
+      const msgEl = document.getElementById("auth-msg");
+      if (user === "Uri") {
+        state.pins.Uri = "1234";
+        persistState();
+        msgEl.className = "text-xs text-emerald-400 min-h-[1rem]";
+        msgEl.textContent = "PIN do Uri restaurado para 1234.";
+      } else {
+        msgEl.className = "text-xs text-amber-400 min-h-[1rem]";
+        msgEl.textContent = `Peça para o Uri resetar seu PIN no Painel Uri ou pelo WhatsApp (${PHONES.Uri}).`;
+      }
+    });
+
+    document.getElementById("btn-open-change-pin-login").addEventListener("click", () => {
+      const user = document.getElementById("login-user").value;
+      openPinModal(user);
+    });
+
+    document.getElementById("btn-change-pin").addEventListener("click", () => {
+      if (currentUser) openPinModal(currentUser);
+    });
+
+    document.getElementById("btn-pin-cancel").addEventListener("click", closePinModal);
+
+    document.getElementById("btn-pin-save").addEventListener("click", () => {
+      const targetUser = document.getElementById("pin-modal-user").value;
+      const curr = document.getElementById("pin-current").value.trim();
+      const next = document.getElementById("pin-new").value.trim();
+      const msg = document.getElementById("pin-modal-msg");
+
+      if (state.pins[targetUser] !== curr) {
+        msg.textContent = "PIN atual não confere.";
+        return;
+      }
+      if (!/^\d{4}$/.test(next)) {
+        msg.textContent = "O novo PIN deve ter exatamente 4 números.";
+        return;
+      }
+      state.pins[targetUser] = next;
+      persistState();
+      closePinModal();
+      alert("PIN atualizado com sucesso.");
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", () => {
+      currentUser = null;
+      saveSession(null);
+      renderAll();
+    });
+
+    document.querySelectorAll(".week-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.weekIndex = Number(btn.dataset.week);
+        persistState();
+        renderMain();
+      });
+    });
+
+    document.querySelectorAll(".day-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.dayIndex = Number(btn.dataset.day);
+        persistState();
+        renderMain();
+      });
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeTab = btn.dataset.tab;
+        persistState();
+        renderMain();
+      });
+    });
+
+    document.getElementById("btn-swap-today").addEventListener("click", () => {
+      const absentPerson = prompt("Quem vai faltar hoje? (Beto, Lucas ou Joselito)");
+      if (!absentPerson || !STAFF.includes(absentPerson)) return;
+      const coverBy = prompt("Quem vai cobrir? (Uri, Beto, Lucas ou Joselito)");
+      if (!coverBy || !["Uri", ...STAFF].includes(coverBy)) return;
+      state.swaps[getDayKey()] = { absentPerson, coverBy };
+      persistState();
+      renderMain();
+    });
+
+    document.getElementById("btn-reset-day").addEventListener("click", () => {
+      if (!confirm("Limpar marcações e trocas deste dia?")) return;
+      const prefix = `${getDayKey()}_`;
+      Object.keys(state.records).forEach((k) => {
+        if (k.startsWith(prefix)) delete state.records[k];
+      });
+      delete state.swaps[getDayKey()];
+      persistState();
+      renderMain();
+    });
+
+    document.getElementById("btn-send-uri-report").addEventListener("click", () => {
+      const { assignments } = getEffectiveAssignments();
+      const lines = [`Relatório WENSE (${DAYS[state.dayIndex]}, Sem ${state.weekIndex + 1}):`];
+      STAFF.forEach((p) => {
+        const tasks = assignments[p] || [];
+        const done = tasks.filter((t, i) => getTaskRecord(p, t.id, i).status === "done").length;
+        lines.push(`- ${p}: ${done}/${tasks.length} concluídas`);
+      });
+      window.open(buildWhatsAppUrl(PHONES.Uri, lines.join("\n")), "_blank", "noopener");
+    });
+
+    renderAll();
+    initFirebaseSync();
+  </script>
+</body>
+</html>
