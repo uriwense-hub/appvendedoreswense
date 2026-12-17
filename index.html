@@ -1,739 +1,1227 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WENSE — Checklist Operacional & Escala 5x2</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>WENSE • Checklist Operacional</title>
+
+  <!-- Favicon e Ícone Oficial PWA (Tornar App) -->
+  <link rel="icon" type="image/jpeg" href="./icon.jpg">
+  <link rel="apple-touch-icon" href="./icon.jpg">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="WENSE">
+  <meta name="theme-color" content="#050505">
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --wense-red: #FF4A40;
+      --wense-red-glow: rgba(255, 74, 64, 0.35);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #050505;
+      background-image: radial-gradient(circle at 50% -10%, rgba(255, 74, 64, 0.16), transparent 55%);
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(18, 18, 21, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .color-wense { color: #FF4A40; }
+    .bg-wense { background: linear-gradient(135deg, #FF5E54 0%, #E03228 100%); }
+    .border-wense { border-color: #FF4A40; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake { animation: shake 0.32s ease-in-out; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .pin-dot { transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .pin-dot.filled {
+      background-color: #FF4A40;
+      box-shadow: 0 0 12px var(--wense-red-glow);
+      transform: scale(1.25);
+    }
+
+    .task-card { transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .task-card:active { transform: scale(0.985); }
+    .task-card.done {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(6, 78, 59, 0.12) 100%);
+      border-color: rgba(16, 185, 129, 0.42);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body class="bg-neutral-950 text-neutral-100 min-h-screen antialiased selection:bg-red-600 selection:text-white">
-  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col px-4 py-5">
-    <div id="auth-screen" class="my-auto bg-neutral-900 border border-neutral-800 rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-red-600 flex items-center justify-center font-black text-lg tracking-tight">W</div>
-          <div>
-            <h1 class="text-lg font-extrabold tracking-wide text-white">WENSE</h1>
-            <p class="text-xs text-neutral-400">Checklist Operacional • Escala 5x2</p>
-          </div>
+<body class="text-neutral-100 pb-28 select-none">
+
+  <!-- TOAST INTERATIVO -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-200 -translate-y-2">
+    <div class="glass-card border border-[#FF4A40]/40 text-white text-xs font-bold px-4 py-2 rounded-full shadow-2xl flex items-center gap-2 whitespace-nowrap">
+      <i class="bi bi-lightning-charge-fill text-[#FF4A40]"></i>
+      <span id="toast-msg">Atualizado!</span>
+    </div>
+  </div>
+
+  <!-- TOPO -->
+  <header id="app-header" class="hidden sticky top-0 z-40 glass-card border-b border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="relative shrink-0">
+        <img src="./icon.jpg" onerror="this.style.display='none'; document.getElementById('header-svg-fallback').style.display='flex';" alt="Wense" class="w-9 h-9 rounded-xl object-cover shadow-md border border-white/10">
+        <div id="header-svg-fallback" class="hidden bg-wense w-9 h-9 rounded-xl items-center justify-center p-1.5 shadow-lg shadow-[#FF4A40]/25">
+          <svg viewBox="0 0 100 100" class="w-full h-full" fill="none">
+            <circle cx="50" cy="50" r="42" stroke="#050505" stroke-width="10"/>
+            <circle cx="50" cy="50" r="26" stroke="#050505" stroke-width="10"/>
+            <circle cx="50" cy="50" r="10" fill="#050505"/>
+          </svg>
         </div>
-        <span id="sync-badge-login" class="text-[11px] px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-300 border border-neutral-700">Local</span>
       </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-neutral-300 mb-1.5">Quem está a entrar?</label>
-        <select id="login-user" class="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-red-500">
-          <option value="Uri">Uri (Acesso Full)</option>
-          <option value="Beto">Beto (Operacional)</option>
-          <option value="Lucas">Lucas (Operacional)</option>
-          <option value="Joselito">Joselito (Operacional)</option>
-        </select>
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-neutral-300 mb-1.5">PIN de 4 dígitos (padrão: 1234)</label>
-        <input id="login-pin" type="password" inputmode="numeric" maxlength="4" placeholder="1234" class="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest focus:outline-none focus:border-red-500" />
-      </div>
-
-      <p id="auth-msg" class="text-xs text-red-400 min-h-[1rem]"></p>
-
-      <button id="btn-login" type="button" class="w-full bg-red-600 hover:bg-red-500 active:scale-[0.99] text-white font-bold py-3 rounded-xl text-sm transition">
-        Entrar no Checklist
-      </button>
-
-      <div class="flex items-center justify-between pt-2 border-t border-neutral-800 text-xs">
-        <button id="btn-forgot-pin" type="button" class="text-neutral-400 hover:text-white underline">Esqueci a senha</button>
-        <button id="btn-open-change-pin-login" type="button" class="text-amber-400 hover:text-amber-300 font-semibold">Trocar senha</button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-sm font-black tracking-wider text-white leading-none">WENSE</h1>
+          <span id="user-role-pill" class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#FF4A40]/20 text-[#FF4A40] border border-[#FF4A40]/30 whitespace-nowrap">Equipe</span>
+        </div>
+        <p class="text-[10px] text-neutral-400 font-medium truncate mt-0.5" id="user-greeting">Olá, Equipe</p>
       </div>
     </div>
 
-    <div id="main-screen" class="hidden flex-1 flex flex-col space-y-4">
-      <header class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black shrink-0">W</div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="font-extrabold text-sm tracking-wide">WENSE</span>
-              <span id="sync-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-neutral-800 text-neutral-300 border border-neutral-700">Sincronizando...</span>
-            </div>
-            <p id="session-info" class="text-xs text-neutral-400 truncate"></p>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-change-pin" type="button" title="Trocar PIN" class="px-2.5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold">PIN</button>
-          <button id="btn-logout" type="button" class="px-2.5 py-2 rounded-xl bg-neutral-800 hover:bg-red-950 hover:text-red-300 text-xs font-semibold">Sair</button>
-        </div>
-      </header>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="abrirModalInstalar()" title="Tornar App" class="bg-white/5 hover:bg-white/10 text-neutral-200 text-[11px] font-bold h-8 px-2.5 rounded-full flex items-center gap-1 border border-white/10 transition-all active:scale-95 whitespace-nowrap">
+        <i class="bi bi-phone text-[#FF4A40]"></i> <span class="hidden sm:inline">Tornar App</span>
+      </button>
+      <button onclick="abrirModalTrocarPin()" title="Trocar PIN" class="bg-white/5 hover:bg-white/10 text-neutral-300 hover:text-white w-8 h-8 rounded-full flex items-center justify-center border border-white/10 transition-all active:scale-95">
+        <i class="bi bi-key-fill text-xs"></i>
+      </button>
+      <span id="sync-status" title="Sincronização" class="bg-emerald-500/10 text-emerald-400 text-[10px] font-bold px-2 h-8 rounded-full border border-emerald-500/30 flex items-center gap-1 whitespace-nowrap">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> <span id="sync-label">Local</span>
+      </span>
+      <button onclick="sair()" title="Trocar usuário" class="bg-white/5 hover:bg-red-500/20 text-neutral-400 hover:text-red-400 w-8 h-8 rounded-full flex items-center justify-center border border-white/10 transition-all">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+    </div>
+  </header>
 
-      <section id="scale-controls" class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3.5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-red-400">Escala 5x2 • Ciclo de 3 Semanas</p>
-            <p id="scale-summary" class="text-xs text-neutral-300 mt-0.5"></p>
+  <!-- TELA DE LOGIN -->
+  <div id="auth-screen" class="max-w-md mx-auto px-5 py-6 flex flex-col items-center justify-center min-h-screen">
+    <div class="w-full flex justify-between items-center mb-3">
+      <span class="text-[10px] font-bold uppercase tracking-widest text-neutral-500">Ilhéus & Itabuna</span>
+      <button onclick="abrirModalInstalar()" class="glass-card hover:bg-white/10 text-neutral-200 text-xs font-bold py-1.5 px-3 rounded-full flex items-center gap-1.5 border border-white/10 transition-all active:scale-95">
+        <i class="bi bi-phone text-[#FF4A40]"></i> Tornar App
+      </button>
+    </div>
+
+    <div class="w-52 max-w-full mb-2 flex flex-col items-center justify-center">
+      <img src="./logo.jpg" onerror="this.style.display='none'; document.getElementById('login-svg-fallback').style.display='flex';" alt="WENSE Instrumentos Musicais e Áudio" class="w-full h-auto rounded-2xl object-contain shadow-2xl">
+      <div id="login-svg-fallback" class="hidden flex-col items-center">
+        <div class="bg-wense w-20 h-20 rounded-2xl flex items-center justify-center p-3 shadow-2xl shadow-[#FF4A40]/30 mb-3">
+          <svg viewBox="0 0 100 100" class="w-full h-full" fill="none">
+            <circle cx="50" cy="50" r="42" stroke="#050505" stroke-width="10"/>
+            <circle cx="50" cy="50" r="26" stroke="#050505" stroke-width="10"/>
+            <circle cx="50" cy="50" r="10" fill="#050505"/>
+          </svg>
+        </div>
+        <h2 class="text-4xl font-black tracking-tighter color-wense leading-none">WENSE</h2>
+        <p class="text-[9px] text-neutral-400 font-bold tracking-widest uppercase mt-1">Instrumentos Musicais e Áudio</p>
+      </div>
+    </div>
+
+    <div id="login-date-badge" class="text-[10px] font-extrabold text-neutral-300 tracking-widest uppercase mb-5 glass-card py-1.5 px-3.5 rounded-full border border-white/10">
+      <i class="bi bi-calendar-event text-[#FF4A40] mr-1"></i> Carregando data...
+    </div>
+
+    <!-- Seleção de Usuário com Avatares -->
+    <div class="w-full glass-card rounded-3xl p-4 mb-3.5">
+      <label class="block text-[10px] font-extrabold text-neutral-400 tracking-widest uppercase mb-3 text-center">Quem está acessando?</label>
+      <div class="grid grid-cols-2 gap-2.5" id="user-selector">
+        <button onclick="selecionarUsuario('Beto')" data-user="Beto" class="user-btn group py-2.5 px-3 rounded-2xl bg-black/50 border border-white/10 text-sm font-bold flex items-center gap-2.5 transition-all active:scale-95">
+          <span class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center text-xs font-black">B</span>
+          <span>Beto</span>
+        </button>
+        <button onclick="selecionarUsuario('Lucas')" data-user="Lucas" class="user-btn group py-2.5 px-3 rounded-2xl bg-black/50 border border-white/10 text-sm font-bold flex items-center gap-2.5 transition-all active:scale-95">
+          <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center text-xs font-black">L</span>
+          <span>Lucas</span>
+        </button>
+        <button onclick="selecionarUsuario('Joselito')" data-user="Joselito" class="user-btn group py-2.5 px-3 rounded-2xl bg-black/50 border border-white/10 text-sm font-bold flex items-center gap-2.5 transition-all active:scale-95">
+          <span class="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30 flex items-center justify-center text-xs font-black">LC</span>
+          <div class="text-left leading-tight">
+            <div>Lico</div>
+            <div class="text-[9px] text-neutral-500 font-semibold">Joselito</div>
           </div>
-          <button id="btn-swap-today" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold shrink-0">
-            Trocar Hoje
+        </button>
+        <button onclick="selecionarUsuario('Uri')" data-user="Uri" class="user-btn group py-2.5 px-3 rounded-2xl bg-black/50 border border-white/10 text-sm font-bold flex items-center gap-2.5 transition-all active:scale-95">
+          <span class="w-8 h-8 rounded-xl bg-[#FF4A40]/20 text-[#FF4A40] border border-[#FF4A40]/40 flex items-center justify-center text-xs font-black"><i class="bi bi-shield-lock-fill"></i></span>
+          <div class="text-left leading-tight">
+            <div>Uri</div>
+            <div class="text-[9px] text-[#FF4A40] font-bold">Admin</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- PIN Pad -->
+    <div id="pin-box" class="w-full glass-card rounded-3xl p-4">
+      <div class="flex items-center justify-between mb-1 px-1">
+        <span class="text-[10px] font-extrabold text-neutral-400 tracking-widest uppercase">PIN de 4 dígitos</span>
+        <span class="text-[10px] text-neutral-500 font-semibold">Padrão: 1234</span>
+      </div>
+      <div id="pin-error" class="text-center text-xs text-[#FF4A40] font-bold h-4 mb-1"></div>
+      <div class="flex justify-center gap-4 my-2">
+        <span class="pin-dot w-3.5 h-3.5 rounded-full bg-neutral-800 border border-white/10"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full bg-neutral-800 border border-white/10"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full bg-neutral-800 border border-white/10"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full bg-neutral-800 border border-white/10"></span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 max-w-[270px] mx-auto mt-3">
+        <button onclick="digitarPin('1')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">1</button>
+        <button onclick="digitarPin('2')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">2</button>
+        <button onclick="digitarPin('3')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">3</button>
+        <button onclick="digitarPin('4')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">4</button>
+        <button onclick="digitarPin('5')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">5</button>
+        <button onclick="digitarPin('6')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">6</button>
+        <button onclick="digitarPin('7')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">7</button>
+        <button onclick="digitarPin('8')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">8</button>
+        <button onclick="digitarPin('9')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">9</button>
+        <button onclick="limparPin()" class="h-12 rounded-2xl bg-white/[0.02] hover:bg-white/[0.07] border border-white/5 text-[11px] font-bold text-neutral-400 active:scale-90 transition-all">Limpar</button>
+        <button onclick="digitarPin('0')" class="h-12 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-lg font-extrabold active:scale-90 transition-all">0</button>
+        <button onclick="apagarPin()" class="h-12 rounded-2xl bg-white/[0.02] hover:bg-white/[0.07] border border-white/5 text-lg font-bold text-neutral-400 active:scale-90 transition-all"><i class="bi bi-backspace"></i></button>
+      </div>
+
+      <!-- Esqueci minha senha -->
+      <button onclick="abrirModalEsqueciPin()" class="w-full mt-3.5 text-[11px] font-bold text-neutral-400 hover:text-[#FF4A40] transition-colors flex items-center justify-center gap-1">
+        <i class="bi bi-question-circle"></i> Esqueci minha senha (PIN)
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO PRINCIPAL DO APP -->
+  <main id="main-screen" class="hidden max-w-md mx-auto px-4 pt-3.5 space-y-3.5">
+
+    <!-- Cabeçalho Fixo com Data Atual e Semana Automática -->
+    <section class="glass-card rounded-3xl p-4 pop-in">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#FF4A40] flex items-center gap-1">
+            <i class="bi bi-calendar2-check-fill"></i> <span id="auto-date-text">Quinta-feira, 17/12/2026</span>
+          </p>
+          <h2 class="text-sm font-black text-white mt-0.5" id="auto-week-label">Semana 1 do Ciclo 5x2</h2>
+        </div>
+        <span class="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-neutral-300 whitespace-nowrap">
+          Automático
+        </span>
+      </div>
+
+      <!-- Banner de Folga (visível conforme perfil) -->
+      <div id="folga-banner" class="rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 border"></div>
+
+      <!-- ADMIN (URI): Painel de Progresso Individual por Vendedor -->
+      <div id="admin-seller-summary" class="hidden mb-3 space-y-2"></div>
+
+      <!-- VENDEDOR: Resumo do seu próprio grupo hoje -->
+      <div id="seller-my-badge" class="hidden mb-3"></div>
+
+      <!-- Barra de Progresso -->
+      <div class="flex items-center justify-between text-[11px] font-extrabold mb-1.5">
+        <span id="progress-title" class="text-neutral-400 flex items-center gap-1"><i class="bi bi-graph-up-arrow text-[#FF4A40]"></i> Meu progresso hoje</span>
+        <span id="progress-label" class="color-wense">0/0 (0%)</span>
+      </div>
+      <div class="w-full h-2.5 bg-black/70 rounded-full overflow-hidden border border-white/10 p-[1px]">
+        <div id="progress-bar" class="h-full bg-wense rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- Abas Principais (Grid responsivo sem cortar no celular) -->
+    <div id="tabs-bar" class="grid grid-cols-2 gap-2">
+      <button onclick="mudarAba('checklist')" data-tab="checklist" class="tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border transition-all flex items-center justify-center gap-1">
+        <i class="bi bi-check2-square"></i> <span>Checklist</span>
+      </button>
+      <button onclick="mudarAba('pendencias')" data-tab="pendencias" class="tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border transition-all flex items-center justify-center gap-1">
+        <i class="bi bi-exclamation-diamond"></i> <span>Pendências</span>
+        <span id="pendencias-badge" class="bg-wense text-white text-[9px] font-black px-1.5 rounded-full">0</span>
+      </button>
+      <button onclick="mudarAba('admin')" data-tab="admin" id="tab-admin-btn" class="hidden tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border transition-all flex items-center justify-center gap-1">
+        <i class="bi bi-sliders"></i> <span>Admin</span>
+      </button>
+    </div>
+
+    <!-- ABA 1: CHECKLIST -->
+    <section id="view-checklist" class="space-y-3 pop-in">
+      <!-- Filtros de Grupo (visíveis apenas para Uri / Admin) -->
+      <div id="admin-group-filters" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="filtrarGrupo('TodosGrupos')" data-grp="TodosGrupos" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Todos</button>
+        <button onclick="filtrarGrupo('Beto')" data-grp="Beto" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Beto</button>
+        <button onclick="filtrarGrupo('Lucas')" data-grp="Lucas" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Lucas</button>
+        <button onclick="filtrarGrupo('Joselito')" data-grp="Joselito" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Lico</button>
+        <button onclick="filtrarGrupo('A')" data-grp="A" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Grupo A</button>
+        <button onclick="filtrarGrupo('B')" data-grp="B" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Grupo B</button>
+        <button onclick="filtrarGrupo('C')" data-grp="C" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Grupo C</button>
+        <button onclick="filtrarGrupo('Equipe')" data-grp="Equipe" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Equipe</button>
+      </div>
+
+      <div id="tasks-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ABA 2: PENDÊNCIAS -->
+    <section id="view-pendencias" class="hidden space-y-3 pop-in">
+      <div class="glass-card rounded-3xl p-4">
+        <h3 class="text-xs font-extrabold text-white uppercase tracking-wider mb-3 flex items-center gap-1.5">
+          <i class="bi bi-plus-circle-fill text-[#FF4A40]"></i> Nova Pendência da Loja
+        </h3>
+        <input id="nova-pendencia-input" type="text" placeholder="Ex: Repor cabo P10 ou conferir estoque..." class="w-full bg-black/60 border border-white/10 rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#FF4A40] mb-2.5">
+        <div class="flex gap-2">
+          <select id="nova-pendencia-prio" class="bg-black/60 border border-white/10 rounded-2xl px-3 py-2 text-xs font-bold text-neutral-200 focus:outline-none">
+            <option value="Normal">Normal</option>
+            <option value="Alta">Alta</option>
+            <option value="Urgente">Urgente</option>
+          </select>
+          <button onclick="adicionarPendencia()" class="flex-1 bg-wense hover:brightness-110 text-white text-xs font-extrabold py-2.5 px-4 rounded-2xl shadow-lg shadow-[#FF4A40]/20 transition-all active:scale-95">
+            Salvar Pendência
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[11px] font-bold text-neutral-400">Lista de pendências</span>
+        <button id="btn-limpar-resolvidas" onclick="limparPendenciasResolvidas()" class="hidden text-[11px] font-bold text-red-400 hover:text-red-300 flex items-center gap-1 transition-all">
+          <i class="bi bi-trash3"></i> Limpar resolvidas
+        </button>
+      </div>
+
+      <div id="pendencias-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ABA 3: PAINEL ADMIN (URI) -->
+    <section id="view-admin" class="hidden space-y-3 pop-in">
+      <div class="glass-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-[#FF4A40] uppercase tracking-wider flex items-center gap-1.5">
+            <i class="bi bi-shield-check-fill"></i> Painel de Controle • Uri
+          </h3>
+          <span class="text-[10px] text-neutral-400 font-semibold">Acesso Total</span>
+        </div>
+
+        <div class="bg-black/50 border border-white/10 rounded-2xl p-3 space-y-2">
+          <p class="text-[11px] font-bold text-neutral-300">Adicionar tarefa ao revezamento</p>
+          <input id="admin-task-title" type="text" placeholder="Descrição da tarefa..." class="w-full bg-black/70 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF4A40]">
+          <div class="grid grid-cols-2 gap-2">
+            <select id="admin-task-group" class="bg-black/70 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-bold text-neutral-200">
+              <option value="A">Grupo A (Reposição/Estoque)</option>
+              <option value="B">Grupo B (Limpeza/Estúdio/Elétrica)</option>
+              <option value="C">Grupo C (Instrumentos/Balcão/Layout)</option>
+              <option value="Equipe">Equipe (Todos)</option>
+            </select>
+            <select id="admin-task-tag" class="bg-black/70 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-bold text-neutral-200">
+              <option value="Abertura">Abertura</option>
+              <option value="Rotina">Rotina</option>
+              <option value="Reposição">Reposição</option>
+              <option value="Fechamento">Fechamento</option>
+            </select>
+          </div>
+          <button onclick="adminAdicionarTarefa()" class="w-full bg-wense hover:brightness-110 text-white text-xs font-extrabold py-2.5 rounded-xl transition-all active:scale-95">
+            <i class="bi bi-plus-lg mr-1"></i> Adicionar ao Checklist
           </button>
         </div>
 
-        <div class="grid grid-cols-3 gap-1.5">
-          <button data-week="0" type="button" class="week-btn py-1.5 rounded-lg text-xs font-bold border">Sem 1</button>
-          <button data-week="1" type="button" class="week-btn py-1.5 rounded-lg text-xs font-bold border">Sem 2</button>
-          <button data-week="2" type="button" class="week-btn py-1.5 rounded-lg text-xs font-bold border">Sem 3</button>
+        <!-- Segurança / Reset de PINs da Equipe -->
+        <div class="bg-black/50 border border-white/10 rounded-2xl p-3 space-y-2">
+          <p class="text-[11px] font-bold text-neutral-300"><i class="bi bi-key text-[#FF4A40] mr-1"></i> Gerenciar Senhas (PINs)</p>
+          <button onclick="abrirModalTrocarPin()" class="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold py-2 rounded-xl transition-all">
+            Trocar meu PIN (Uri)
+          </button>
+          <button onclick="resetarPinsEquipe()" class="w-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-bold py-2 rounded-xl transition-all">
+            Redefinir todos os PINs para 1234
+          </button>
         </div>
 
-        <div class="grid grid-cols-6 gap-1.5">
-          <button data-day="0" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Seg</button>
-          <button data-day="1" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Ter</button>
-          <button data-day="2" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Qua</button>
-          <button data-day="3" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Qui</button>
-          <button data-day="4" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Sex</button>
-          <button data-day="5" type="button" class="day-btn py-1.5 rounded-lg text-xs font-semibold border">Sáb</button>
-        </div>
-      </section>
-
-      <nav id="staff-tabs" class="grid grid-cols-4 gap-1.5">
-        <button data-tab="Beto" type="button" class="tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate">Beto</button>
-        <button data-tab="Lucas" type="button" class="tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate">Lucas</button>
-        <button data-tab="Joselito" type="button" class="tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate">Joselito</button>
-        <button data-tab="Painel" type="button" class="tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate">Painel Uri</button>
-      </nav>
-
-      <main id="content-area" class="flex-1 space-y-3"></main>
-
-      <div id="uri-footer-actions" class="hidden grid grid-cols-2 gap-2 pt-1">
-        <button id="btn-reset-day" type="button" class="py-2.5 px-3 rounded-xl bg-neutral-900 border border-neutral-700 text-xs font-bold text-neutral-200 hover:bg-neutral-800">
-          Resetar Dia
-        </button>
-        <button id="btn-send-uri-report" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-          Resumo p/ Uri (WhatsApp)
+        <button onclick="resetarChecklistsDia()" class="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-extrabold py-2.5 rounded-2xl transition-all active:scale-95">
+          <i class="bi bi-arrow-counterclockwise mr-1"></i> Limpar Marcações de Hoje
         </button>
       </div>
-    </div>
+    </section>
 
-    <div id="pin-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
-      <div class="w-full max-w-sm bg-neutral-900 border border-neutral-700 rounded-2xl p-5 space-y-3.5">
-        <h2 class="text-base font-extrabold text-white">Trocar PIN de Acesso</h2>
-        <input id="pin-modal-user" type="text" readonly class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-neutral-400" />
-        <input id="pin-current" type="password" inputmode="numeric" maxlength="4" placeholder="PIN atual (ex.: 1234)" class="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white" />
-        <input id="pin-new" type="password" inputmode="numeric" maxlength="4" placeholder="Novo PIN de 4 dígitos" class="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white" />
-        <p id="pin-modal-msg" class="text-xs text-amber-400 min-h-[1rem]"></p>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-pin-cancel" type="button" class="py-2.5 rounded-xl bg-neutral-800 text-xs font-bold">Cancelar</button>
-          <button id="btn-pin-save" type="button" class="py-2.5 rounded-xl bg-red-600 text-xs font-bold text-white">Salvar PIN</button>
+  </main>
+
+  <!-- BARRA FIXA INFERIOR: RELATÓRIO WHATSAPP -->
+  <footer id="app-footer" class="hidden fixed bottom-0 left-0 right-0 z-40 glass-card border-t border-white/10 px-4 py-3">
+    <div class="max-w-md mx-auto flex gap-2">
+      <button onclick="enviarRelatorioWhatsApp()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black py-3 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60 transition-all active:scale-95">
+        <i class="bi bi-whatsapp text-base"></i> Enviar Relatório no WhatsApp
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL "TROCAR SENHA (PIN)" -->
+  <div id="modal-trocar-pin" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card border border-white/15 rounded-3xl max-w-sm w-full p-5 shadow-2xl pop-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-black text-white flex items-center gap-2">
+          <i class="bi bi-key-fill text-[#FF4A40]"></i> Trocar minha senha (PIN)
+        </h3>
+        <button onclick="fecharModalTrocarPin()" class="w-7 h-7 rounded-full bg-white/5 text-neutral-400 hover:text-white flex items-center justify-center">
+          <i class="bi bi-x-lg text-xs"></i>
+        </button>
+      </div>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">PIN Atual (4 dígitos)</label>
+          <input id="pin-atual-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
         </div>
+        <div>
+          <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Novo PIN (4 dígitos)</label>
+          <input id="pin-novo-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Confirmar Novo PIN</label>
+          <input id="pin-confirma-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
+        </div>
+        <p id="trocar-pin-erro" class="text-xs text-[#FF4A40] font-bold text-center min-h-[16px]"></p>
+      </div>
+      <button onclick="salvarNovoPin()" class="w-full mt-2 bg-wense text-white text-xs font-extrabold py-2.5 rounded-2xl shadow-lg shadow-[#FF4A40]/20">
+        Salvar Novo PIN
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL "ESQUECI MINHA SENHA (PIN)" -->
+  <div id="modal-esqueci-pin" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card border border-white/15 rounded-3xl max-w-sm w-full p-5 shadow-2xl pop-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-black text-white flex items-center gap-2">
+          <i class="bi bi-question-circle-fill text-[#FF4A40]"></i> Esqueci minha senha (PIN)
+        </h3>
+        <button onclick="fecharModalEsqueciPin()" class="w-7 h-7 rounded-full bg-white/5 text-neutral-400 hover:text-white flex items-center justify-center">
+          <i class="bi bi-x-lg text-xs"></i>
+        </button>
+      </div>
+      <p class="text-xs text-neutral-300 leading-relaxed mb-3">
+        O PIN padrão inicial é <strong class="text-white">1234</strong>. Se você alterou e esqueceu, peça para o <strong class="text-white">Uri (Admin)</strong> redefinir pelo WhatsApp ou volte para o padrão abaixo.
+      </p>
+      <div class="space-y-2">
+        <button onclick="pedirResetWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 rounded-2xl flex items-center justify-center gap-2 transition-all">
+          <i class="bi bi-whatsapp"></i> Pedir reset ao Uri
+        </button>
+        <button onclick="redefinirMeuPinPadrao()" class="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-200 text-xs font-bold py-2.5 rounded-2xl transition-all">
+          Voltar PIN para o padrão (1234)
+        </button>
       </div>
     </div>
   </div>
 
-  <script>
+  <!-- MODAL "TORNAR APP" -->
+  <div id="modal-instalar" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card border border-white/15 rounded-3xl max-w-sm w-full p-5 shadow-2xl pop-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-black text-white flex items-center gap-2">
+          <i class="bi bi-phone-fill text-[#FF4A40]"></i> Tornar App na Tela Inicial
+        </h3>
+        <button onclick="fecharModalInstalar()" class="w-7 h-7 rounded-full bg-white/5 text-neutral-400 hover:text-white flex items-center justify-center">
+          <i class="bi bi-x-lg text-xs"></i>
+        </button>
+      </div>
+      <div class="space-y-2.5 text-xs text-neutral-300">
+        <div class="bg-black/60 p-3 rounded-2xl border border-white/10">
+          <p class="font-extrabold text-white mb-1 flex items-center gap-1.5">
+            <i class="bi bi-android2 text-emerald-400"></i> Android (Chrome)
+          </p>
+          <p class="text-neutral-400 leading-relaxed">Toque nos três pontinhos (<strong class="text-white">⋮</strong>) no canto superior e escolha <strong class="text-white">"Adicionar à tela inicial"</strong> ou <strong class="text-white">"Instalar aplicativo"</strong>.</p>
+        </div>
+        <div class="bg-black/60 p-3 rounded-2xl border border-white/10">
+          <p class="font-extrabold text-white mb-1 flex items-center gap-1.5">
+            <i class="bi bi-apple text-white"></i> iPhone (Safari)
+          </p>
+          <p class="text-neutral-400 leading-relaxed">Toque em <strong class="text-white">Compartilhar</strong> (ícone de enviar/seta) e depois em <strong class="text-white">"Adicionar à Tela de Início"</strong>.</p>
+        </div>
+      </div>
+      <button onclick="fecharModalInstalar()" class="w-full mt-4 bg-wense text-white text-xs font-extrabold py-2.5 rounded-2xl shadow-lg shadow-[#FF4A40]/20">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <!-- LÓGICA COMPLETA + FIRESTORE REAL-TIME -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // SUBSTITUA PELA SUA API KEY REAL DO FIREBASE PARA ATIVAR SINCRONIZAÇÃO EM NUVEM
     const firebaseConfig = {
-      apiKey: "AIzaSyAHgM6xEqBDc4KYYfCI6FJxq_IgA2ePJgI",
+      apiKey: "AIzaSyC...",
       authDomain: "appvendedoreswense.firebaseapp.com",
       projectId: "appvendedoreswense",
-      storageBucket: "appvendedoreswense.firebasestorage.app",
-      messagingSenderId: "903165367802",
-      appId: "1:903165367802:web:88977d2b67744f398b0043"
+      storageBucket: "appvendedoreswense.appspot.com",
+      messagingSenderId: "338575027878",
+      appId: "1:338575027878:web:7f61c6b8c8d8b8d8"
     };
 
-    const STAFF = ["Beto", "Lucas", "Joselito"];
-    const PHONES = {
-      Uri: "5573981120675",
-      Beto: "5573991805533",
-      Lucas: "5573991090859",
-      Joselito: "5573981421640"
-    };
-    const DAYS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const temFirebaseReal = Boolean(firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("AIzaSyC..."));
+    let db = null;
+    if (temFirebaseReal) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        document.getElementById("sync-label").innerText = "Ao vivo";
+      } catch (e) {
+        console.warn("Fallback local ativo:", e);
+      }
+    }
 
-    const BASE_TASKS = [
-      { id: "abertura", title: "Abertura e conferência inicial da loja", area: "Abertura", critical: false },
-      { id: "vitrine", title: "Limpeza de balcões, vitrines e organização de instrumentos", area: "Limpeza", critical: false },
-      { id: "manutencao", title: "Conferência de cabos, cordas, afinadores e áudio", area: "Manutenção", critical: false },
-      { id: "deposito", title: "Trancar portas e conferir segurança dos depósitos do estúdio", area: "Segurança", critical: true },
-      { id: "fechamento", title: "Fechamento geral, luzes, ar-condicionado e alarme", area: "Fechamento", critical: false }
+    const NOMES_DISPLAY = { Beto: "Beto", Lucas: "Lucas", Joselito: "Lico (Joselito)", Uri: "Uri" };
+    const NOMES_CURTOS = { Beto: "Beto", Lucas: "Lucas", Joselito: "Lico", Uri: "Uri" };
+    const DIAS_NOMES = { Seg: "Segunda-feira", Ter: "Terça-feira", Qua: "Quarta-feira", Qui: "Quinta-feira", Sex: "Sexta-feira", Sab: "Sábado", Dom: "Domingo" };
+    const PINS_PADRAO = { Beto: "1234", Lucas: "1234", Joselito: "1234", Uri: "1234" };
+
+    // CÁLCULO AUTOMÁTICO DA SEMANA (1, 2 ou 3) E DO DIA COM BASE NA DATA ATUAL
+    // Data âncora: segunda-feira, 14/12/2026 = início da Semana 1
+    function getHojeInfo() {
+      const agora = new Date();
+      const mapJsDay = { 0: "Dom", 1: "Seg", 2: "Ter", 3: "Qua", 4: "Qui", 5: "Sex", 6: "Sab" };
+      const jsDay = agora.getDay();
+      const diaReal = mapJsDay[jsDay];
+      // Domingo mostra a escala de segunda apenas como referência visual
+      const diaEscala = diaReal === "Dom" ? "Seg" : diaReal;
+
+      const anchor = new Date(2026, 11, 14); // 14/12/2026 (Seg)
+      const hojeZero = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+      const diffDias = Math.floor((hojeZero - anchor) / 86400000);
+      const diffSemanas = Math.floor(diffDias / 7);
+      const semana = (((diffSemanas % 3) + 3) % 3) + 1;
+
+      const dataKey = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
+      const dataFormatada = agora.toLocaleDateString("pt-BR");
+
+      return {
+        semana,
+        diaReal,
+        diaEscala,
+        dataKey,
+        dataFormatada,
+        ehDomingo: diaReal === "Dom",
+        tituloCompleto: `${DIAS_NOMES[diaReal]}, ${dataFormatada}`
+      };
+    }
+
+    // Folgas: Segunda, Quarta e Sexta (Lico = Joselito)
+    const ESCALA_FOLGAS = {
+      1: { Seg: "Beto", Ter: null, Qua: "Lucas", Qui: null, Sex: "Joselito", Sab: null },
+      2: { Seg: "Lucas", Ter: null, Qua: "Joselito", Qui: null, Sex: "Beto", Sab: null },
+      3: { Seg: "Joselito", Ter: null, Qua: "Beto", Qui: null, Sex: "Lucas", Sab: null }
+    };
+
+    // Revezamento diário dos Grupos A, B e C entre Beto, Lucas e Joselito
+    const RODIZIO_DIARIO = {
+      1: {
+        Seg: { A: "Lucas", B: "Joselito", C: "Beto" },
+        Ter: { A: "Beto", B: "Lucas", C: "Joselito" },
+        Qua: { A: "Joselito", B: "Beto", C: "Lucas" },
+        Qui: { A: "Lucas", B: "Joselito", C: "Beto" },
+        Sex: { A: "Beto", B: "Lucas", C: "Joselito" },
+        Sab: { A: "Joselito", B: "Beto", C: "Lucas" }
+      },
+      2: {
+        Seg: { A: "Joselito", B: "Beto", C: "Lucas" },
+        Ter: { A: "Lucas", B: "Joselito", C: "Beto" },
+        Qua: { A: "Beto", B: "Lucas", C: "Joselito" },
+        Qui: { A: "Joselito", B: "Beto", C: "Lucas" },
+        Sex: { A: "Lucas", B: "Joselito", C: "Beto" },
+        Sab: { A: "Beto", B: "Lucas", C: "Joselito" }
+      },
+      3: {
+        Seg: { A: "Beto", B: "Lucas", C: "Joselito" },
+        Ter: { A: "Joselito", B: "Beto", C: "Lucas" },
+        Qua: { A: "Lucas", B: "Joselito", C: "Beto" },
+        Qui: { A: "Beto", B: "Lucas", C: "Joselito" },
+        Sex: { A: "Joselito", B: "Beto", C: "Lucas" },
+        Sab: { A: "Lucas", B: "Joselito", C: "Beto" }
+      }
+    };
+
+    // Todas as 28 tarefas reais da Loja Wense
+    const TAREFAS_INICIAIS = [
+      // Grupo A: Reposição & Estoque (8 tarefas)
+      { id: "a1", titulo: "Ligar os PCs e o sistema da loja", grupo: "A", tag: "Abertura" },
+      { id: "a5", titulo: "Verificar se as máquinas de cartão estão carregadas", grupo: "A", tag: "Caixa" },
+      { id: "b5", titulo: "Repor as capas de instrumentos", grupo: "A", tag: "Reposição" },
+      { id: "b6", titulo: "Repor os reparos", grupo: "A", tag: "Reposição" },
+      { id: "b7", titulo: "Repor glicerinas", grupo: "A", tag: "Reposição" },
+      { id: "c6", titulo: "Repor as cordas", grupo: "A", tag: "Reposição" },
+      { id: "c7", titulo: "Repor violões", grupo: "A", tag: "Reposição" },
+      { id: "c8", titulo: "Organizar os acessórios de guitarra e repor", grupo: "A", tag: "Reposição" },
+
+      // Grupo B: Limpeza, Estúdio & Elétrica (9 tarefas)
+      { id: "b1", titulo: "Baixar o toldo do sol (piso inferior e superior)", grupo: "B", tag: "Sol / Fachada" },
+      { id: "b2", titulo: "Varrer a loja e passar pano", grupo: "B", tag: "Limpeza" },
+      { id: "b3", titulo: "Verificar se tem sujeiras no chão: plástico, resto de cordas, embalagens, etc.", grupo: "B", tag: "Limpeza" },
+      { id: "b4", titulo: "Verificar se os banheiros estão limpos e com papel higiênico e sabão", grupo: "B", tag: "Banheiros" },
+      { id: "a2", titulo: "Ligar os ventiladores ao abrir a loja e desligar ao fechar", grupo: "B", tag: "Abertura / Fechamento" },
+      { id: "a3", titulo: "Ligar o som ambiente da loja ao abrir e desligar ao fechar", grupo: "B", tag: "Abertura / Fechamento" },
+      { id: "a7", titulo: "Ligar a iluminação da loja às 16h e desligar ao fechar a loja", grupo: "B", tag: "16h / Fechamento" },
+      { id: "b8", titulo: "Verificar a agenda do estúdio para fechar os depósitos", grupo: "B", tag: "Estúdio" },
+      { id: "b9", titulo: "Fechar as vitrines com as trancas", grupo: "B", tag: "Fechamento" },
+
+      // Grupo C: Instrumentos, Balcão & Layout (8 tarefas)
+      { id: "a4", titulo: "Ligar o celular da loja ao abrir, desligar ao fechar e verificar se está carregado", grupo: "C", tag: "Abertura / Fechamento" },
+      { id: "a6", titulo: "Manter o balcão limpo para os clientes", grupo: "C", tag: "Atendimento" },
+      { id: "c1", titulo: "Limpar os instrumentos e produtos", grupo: "C", tag: "Conservação" },
+      { id: "c2", titulo: "Verificar se tem algum instrumento sem o plástico filme para proteger de poeira", grupo: "C", tag: "Poeira / Filme" },
+      { id: "c3", titulo: "Verificar se os violões estão no mostruário bem fixos e sem risco de cair", grupo: "C", tag: "Segurança" },
+      { id: "c4", titulo: "Arrumar o mostruário infantil", grupo: "C", tag: "Mostruário" },
+      { id: "c5", titulo: "Verificar se o piso superior está arrumado", grupo: "C", tag: "Piso Superior" },
+      { id: "c9", titulo: "Mudar o layout dos instrumentos", grupo: "C", tag: "Layout" },
+
+      // Equipe — Todos (3 tarefas)
+      { id: "e1", titulo: "Sempre ter um funcionário na entrada da loja fazendo a segurança", grupo: "Equipe", tag: "Segurança" },
+      { id: "e2", titulo: "Definir quem vai fechar a loja e o depósito no dia", grupo: "Equipe", tag: "Escala Fechamento" },
+      { id: "e3", titulo: "Fazer uma checagem geral antes de fechar loja: ventiladores, toldo, portas", grupo: "Equipe", tag: "Checagem Final" }
     ];
 
-    // Cada semana (0, 1, 2) define quais dias da semana (0..5) cada funcionário está de folga.
-    const OFF_SCHEDULE = {
-      0: { Beto: [5], Lucas: [0], Joselito: [1] },
-      1: { Beto: [1], Lucas: [5], Joselito: [2] },
-      2: { Beto: [2], Lucas: [3], Joselito: [5] }
+    let state = JSON.parse(localStorage.getItem("wense_state_v7")) || {
+      tarefas: TAREFAS_INICIAIS,
+      concluidas: {}, // { "2026-12-17_a1": { por: "Beto", hora: "08:30" } }
+      pendencias: [],
+      pins: { ...PINS_PADRAO },
+      celebrados: {}
     };
 
-    const STORAGE_KEY = "wense_checklist_state_v1";
-    const SESSION_KEY = "wense_checklist_session_v1";
+    if (!state.pins) state.pins = { ...PINS_PADRAO };
+    if (!Array.isArray(state.pendencias)) state.pendencias = [];
 
-    function defaultState() {
-      return {
-        weekIndex: 0,
-        dayIndex: 0,
-        activeTab: "Beto",
-        pins: { Uri: "1234", Beto: "1234", Lucas: "1234", Joselito: "1234" },
-        swaps: {},
-        records: {}
-      };
+    let usuarioSelecionado = null;
+    let usuarioLogado = null;
+    let pinAtual = "";
+    let abaAtual = "checklist";
+    let filtroAdmin = "TodosGrupos";
+
+    // Atualiza data na tela de login imediatamente
+    const initHoje = getHojeInfo();
+    document.getElementById("login-date-badge").innerHTML = `<i class="bi bi-calendar-event text-[#FF4A40] mr-1"></i> ${initHoje.tituloCompleto} • Semana ${initHoje.semana}`;
+
+    function mostrarToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").innerText = msg;
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 1900);
     }
 
-    let state = loadLocalState();
-    let currentUser = loadSession();
-    let db = null;
-    let docRef = null;
-    let isRemoteUpdating = false;
-
-    function loadLocalState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        return { ...defaultState(), ...parsed, pins: { ...defaultState().pins, ...(parsed.pins || {}) } };
-      } catch (e) {
-        return defaultState();
+    function salvarEstado() {
+      localStorage.setItem("wense_state_v7", JSON.stringify(state));
+      if (db) {
+        setDoc(doc(db, "operacional", "wense_v7"), state, { merge: true }).catch(() => {});
       }
     }
 
-    function saveLocalState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-    }
-
-    function loadSession() {
-      try {
-        return sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function saveSession(user) {
-      try {
-        if (user) {
-          sessionStorage.setItem(SESSION_KEY, user);
-          localStorage.setItem(SESSION_KEY, user);
-        } else {
-          sessionStorage.removeItem(SESSION_KEY);
-          localStorage.removeItem(SESSION_KEY);
+    if (db) {
+      onSnapshot(doc(db, "operacional", "wense_v7"), (snap) => {
+        if (snap.exists()) {
+          state = snap.data();
+          if (!state.pins) state.pins = { ...PINS_PADRAO };
+          if (!Array.isArray(state.pendencias)) state.pendencias = [];
+          localStorage.setItem("wense_state_v7", JSON.stringify(state));
+          renderizarTudo();
         }
-      } catch (e) {}
-    }
-
-    function setSyncBadge(statusText, mode) {
-      const clsMap = {
-        live: "bg-emerald-950/80 text-emerald-300 border-emerald-700/60",
-        sync: "bg-amber-950/80 text-amber-300 border-amber-700/60",
-        local: "bg-neutral-800 text-neutral-300 border-neutral-700"
-      };
-      [document.getElementById("sync-badge"), document.getElementById("sync-badge-login")].forEach((el) => {
-        if (!el) return;
-        el.textContent = statusText;
-        el.className = `text-[10px] px-2 py-0.5 rounded-full border ${clsMap[mode] || clsMap.local}`;
       });
     }
 
-    function initFirebaseSync() {
-      try {
-        if (typeof firebase === "undefined" || !firebaseConfig.apiKey) {
-          setSyncBadge("Local", "local");
-          return;
-        }
-        if (!firebase.apps.length) {
-          firebase.initializeApp(firebaseConfig);
-        }
-        db = firebase.firestore();
-        docRef = db.collection("wense_checklist").doc("estado_atual");
-        setSyncBadge("Sincronizando...", "sync");
+    // LOGIN
+    window.selecionarUsuario = (nome) => {
+      usuarioSelecionado = nome;
+      pinAtual = "";
+      document.getElementById("pin-error").innerText = "";
+      document.querySelectorAll(".user-btn").forEach(btn => {
+        const active = btn.dataset.user === nome;
+        btn.classList.toggle("border-[#FF4A40]", active);
+        btn.classList.toggle("bg-[#FF4A40]/15", active);
+      });
+      atualizarDots();
+    };
 
-        docRef.onSnapshot(
-          (snap) => {
-            if (snap.exists) {
-              isRemoteUpdating = true;
-              const remote = snap.data() || {};
-              state = {
-                ...defaultState(),
-                ...remote,
-                pins: { ...defaultState().pins, ...(remote.pins || {}) },
-                swaps: remote.swaps || {},
-                records: remote.records || {}
-              };
-              saveLocalState();
-              renderAll();
-              isRemoteUpdating = false;
-            } else {
-              docRef.set(state, { merge: true }).catch(() => {});
-            }
-            setSyncBadge("Ao vivo", "live");
-          },
-          () => {
-            setSyncBadge("Local", "local");
+    function atualizarDots() {
+      document.querySelectorAll(".pin-dot").forEach((dot, i) => {
+        dot.classList.toggle("filled", i < pinAtual.length);
+      });
+    }
+
+    window.digitarPin = (num) => {
+      if (!usuarioSelecionado) {
+        document.getElementById("pin-error").innerText = "Escolha seu nome acima primeiro";
+        const box = document.getElementById("pin-box");
+        box.classList.remove("animate-shake");
+        void box.offsetWidth;
+        box.classList.add("animate-shake");
+        return;
+      }
+      if (pinAtual.length >= 4) return;
+      pinAtual += num;
+      atualizarDots();
+
+      if (pinAtual.length === 4) {
+        setTimeout(() => {
+          const pinCorreto = state.pins[usuarioSelecionado] || PINS_PADRAO[usuarioSelecionado];
+          if (pinCorreto === pinAtual) {
+            usuarioLogado = usuarioSelecionado;
+            filtroAdmin = "TodosGrupos";
+            abaAtual = "checklist";
+            document.getElementById("auth-screen").classList.add("hidden");
+            document.getElementById("app-header").classList.remove("hidden");
+            document.getElementById("main-screen").classList.remove("hidden");
+            document.getElementById("app-footer").classList.remove("hidden");
+
+            const isAdmin = usuarioLogado === "Uri";
+            document.getElementById("user-greeting").innerText = `Olá, ${NOMES_DISPLAY[usuarioLogado]}`;
+            document.getElementById("user-role-pill").innerText = isAdmin ? "Admin" : "Vendedor";
+            document.getElementById("tabs-bar").className = isAdmin ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2";
+            document.getElementById("tab-admin-btn").classList.toggle("hidden", !isAdmin);
+
+            renderizarTudo();
+            mostrarToast(`Bem-vindo, ${NOMES_DISPLAY[usuarioLogado]}!`);
+          } else {
+            document.getElementById("pin-error").innerText = "PIN incorreto";
+            const box = document.getElementById("pin-box");
+            box.classList.remove("animate-shake");
+            void box.offsetWidth;
+            box.classList.add("animate-shake");
+            pinAtual = "";
+            atualizarDots();
           }
-        );
-      } catch (e) {
-        setSyncBadge("Local", "local");
+        }, 120);
       }
-    }
+    };
 
-    function persistState() {
-      saveLocalState();
-      if (!docRef || isRemoteUpdating) return;
-      setSyncBadge("Sincronizando...", "sync");
-      docRef
-        .set(state, { merge: true })
-        .then(() => setSyncBadge("Ao vivo", "live"))
-        .catch(() => setSyncBadge("Local", "local"));
-    }
+    window.apagarPin = () => { pinAtual = pinAtual.slice(0, -1); atualizarDots(); };
+    window.limparPin = () => { pinAtual = ""; document.getElementById("pin-error").innerText = ""; atualizarDots(); };
+    window.sair = () => {
+      usuarioLogado = null;
+      pinAtual = "";
+      document.getElementById("app-header").classList.add("hidden");
+      document.getElementById("main-screen").classList.add("hidden");
+      document.getElementById("app-footer").classList.add("hidden");
+      document.getElementById("auth-screen").classList.remove("hidden");
+      atualizarDots();
+    };
 
-    function getDayKey(weekIdx = state.weekIndex, dayIdx = state.dayIndex) {
-      return `s${weekIdx + 1}_d${dayIdx + 1}`;
-    }
+    // TROCAR SENHA (PIN)
+    window.abrirModalTrocarPin = () => {
+      document.getElementById("pin-atual-input").value = "";
+      document.getElementById("pin-novo-input").value = "";
+      document.getElementById("pin-confirma-input").value = "";
+      document.getElementById("trocar-pin-erro").innerText = "";
+      document.getElementById("modal-trocar-pin").classList.remove("hidden");
+    };
+    window.fecharModalTrocarPin = () => document.getElementById("modal-trocar-pin").classList.add("hidden");
 
-    function isOffDuty(person, weekIdx = state.weekIndex, dayIdx = state.dayIndex) {
-      const offDays = (OFF_SCHEDULE[weekIdx] && OFF_SCHEDULE[weekIdx][person]) || [];
-      return offDays.includes(dayIdx);
-    }
+    window.salvarNovoPin = () => {
+      const atual = document.getElementById("pin-atual-input").value.trim();
+      const novo = document.getElementById("pin-novo-input").value.trim();
+      const conf = document.getElementById("pin-confirma-input").value.trim();
+      const erroEl = document.getElementById("trocar-pin-erro");
+      const pinCorreto = state.pins[usuarioLogado] || "1234";
 
-    function getEffectiveAssignments(weekIdx = state.weekIndex, dayIdx = state.dayIndex) {
-      const key = getDayKey(weekIdx, dayIdx);
-      const customSwap = state.swaps[key];
-      const working = STAFF.filter((p) => !isOffDuty(p, weekIdx, dayIdx));
-      const off = STAFF.filter((p) => isOffDuty(p, weekIdx, dayIdx));
+      if (atual !== pinCorreto) { erroEl.innerText = "PIN atual incorreto."; return; }
+      if (!/^\d{4}$/.test(novo)) { erroEl.innerText = "O novo PIN deve ter exatamente 4 números."; return; }
+      if (novo !== conf) { erroEl.innerText = "A confirmação não confere."; return; }
 
-      // Diluição 50/50 das tarefas de quem está de folga entre os presentes, ou cobertura do Uri se faltar alguém
-      const assignments = {};
-      STAFF.forEach((p) => {
-        assignments[p] = BASE_TASKS.map((t) => ({ ...t, extraFromOff: false, coveredByUri: false }));
-      });
+      state.pins[usuarioLogado] = novo;
+      salvarEstado();
+      fecharModalTrocarPin();
+      mostrarToast("PIN alterado com sucesso!");
+    };
 
-      if (customSwap && customSwap.absentPerson && customSwap.coverBy) {
-        const absent = customSwap.absentPerson;
-        const cover = customSwap.coverBy;
-        assignments[absent] = [];
-        const coveredTasks = BASE_TASKS.map((t) => ({
-          ...t,
-          extraFromOff: true,
-          coveredByUri: cover === "Uri"
-        }));
-        if (cover === "Uri") {
-          assignments.Uri = coveredTasks;
-        } else {
-          assignments[cover] = [...assignments[cover], ...coveredTasks];
-        }
-        return { assignments, working, off, customSwap };
+    // ESQUECI MINHA SENHA (PIN)
+    window.abrirModalEsqueciPin = () => document.getElementById("modal-esqueci-pin").classList.remove("hidden");
+    window.fecharModalEsqueciPin = () => document.getElementById("modal-esqueci-pin").classList.add("hidden");
+
+    window.pedirResetWhatsApp = () => {
+      const nome = usuarioSelecionado ? NOMES_DISPLAY[usuarioSelecionado] : "um vendedor";
+      const msg = `Olá Uri! Esqueci meu PIN do app Checklist WENSE (${nome}). Pode redefinir para mim?`;
+      window.open(`https://wa.me/5573981120675?text=${encodeURIComponent(msg)}`, "_blank");
+      fecharModalEsqueciPin();
+    };
+
+    window.redefinirMeuPinPadrao = () => {
+      if (!usuarioSelecionado) {
+        mostrarToast("Selecione seu nome primeiro");
+        fecharModalEsqueciPin();
+        return;
       }
+      if (!confirm(`Voltar o PIN de ${NOMES_DISPLAY[usuarioSelecionado]} para 1234?`)) return;
+      state.pins[usuarioSelecionado] = "1234";
+      salvarEstado();
+      fecharModalEsqueciPin();
+      mostrarToast(`PIN de ${NOMES_DISPLAY[usuarioSelecionado]} voltou para 1234`);
+    };
 
-      off.forEach((offPerson) => {
-        assignments[offPerson] = [];
-        if (working.length >= 2) {
-          BASE_TASKS.forEach((task, idx) => {
-            const target = working[idx % working.length];
-            assignments[target].push({ ...task, extraFromOff: true, coveredByUri: false });
-          });
-        } else if (working.length === 1) {
-          BASE_TASKS.forEach((task) => {
-            assignments[working[0]].push({ ...task, extraFromOff: true, coveredByUri: false });
-          });
-        } else {
-          assignments.Uri = BASE_TASKS.map((t) => ({ ...t, extraFromOff: true, coveredByUri: true }));
-        }
-      });
+    window.resetarPinsEquipe = () => {
+      if (!confirm("Redefinir o PIN de todos os usuários para 1234?")) return;
+      state.pins = { ...PINS_PADRAO };
+      salvarEstado();
+      mostrarToast("Todos os PINs redefinidos para 1234");
+    };
 
-      return { assignments, working, off, customSwap: null };
+    // NAVEGAÇÃO
+    window.mudarAba = (aba) => { abaAtual = aba; renderizarTudo(); };
+    window.filtrarGrupo = (grp) => { filtroAdmin = grp; renderizarTudo(); };
+
+    // REVEZAMENTO E DILUIÇÃO EM FOLGA (AUTOMÁTICO PARA HOJE)
+    function obterAtribuicoesDeHoje(hoje) {
+      const base = { ...(RODIZIO_DIARIO[hoje.semana]?.[hoje.diaEscala] || { A: "Beto", B: "Lucas", C: "Joselito" }) };
+      const folga = hoje.ehDomingo ? null : (ESCALA_FOLGAS[hoje.semana]?.[hoje.diaEscala] || null);
+      const diluido = { A: false, B: false, C: false };
+      const responsaveis = { A: [base.A], B: [base.B], C: [base.C] };
+
+      if (folga) {
+        const ativos = ["Beto", "Lucas", "Joselito"].filter(v => v !== folga);
+        ["A", "B", "C"].forEach(grp => {
+          if (base[grp] === folga) {
+            diluido[grp] = true;
+            responsaveis[grp] = ativos;
+          }
+        });
+      }
+      return { base, folga, diluido, responsaveis };
     }
 
-    function getTaskRecord(person, taskId, idx) {
-      const key = `${getDayKey()}_${person}_${taskId}_${idx}`;
-      return state.records[key] || { status: "open", reason: "", time: "" };
+    function tarefaPertenceAoVendedor(tarefa, vendedor, infoDia) {
+      if (tarefa.grupo === "Equipe") return true;
+      return infoDia.responsaveis[tarefa.grupo]?.includes(vendedor);
     }
 
-    function setTaskRecord(person, taskId, idx, patch) {
-      const key = `${getDayKey()}_${person}_${taskId}_${idx}`;
-      const prev = state.records[key] || { status: "open", reason: "", time: "" };
-      state.records[key] = { ...prev, ...patch };
-      persistState();
-      renderMain();
-    }
+    // TOGGLE TAREFA + CONFETE EM 100%
+    window.toggleTarefa = (id) => {
+      const hoje = getHojeInfo();
+      const infoDia = obterAtribuicoesDeHoje(hoje);
+      const key = `${hoje.dataKey}_${id}`;
+      const marcando = !state.concluidas[key];
 
-    function nowTimeStr() {
-      const d = new Date();
-      return d.toTimeString().slice(0, 5);
-    }
-
-    function buildWhatsAppUrl(phone, text) {
-      return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-    }
-
-    function renderAuth() {
-      const authEl = document.getElementById("auth-screen");
-      const mainEl = document.getElementById("main-screen");
-      if (currentUser) {
-        authEl.classList.add("hidden");
-        mainEl.classList.remove("hidden");
+      if (marcando) {
+        const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        state.concluidas[key] = { por: usuarioLogado, hora };
       } else {
-        authEl.classList.remove("hidden");
-        mainEl.classList.add("hidden");
+        delete state.concluidas[key];
       }
-    }
+      salvarEstado();
+      renderizarTudo();
 
-    function renderControls() {
-      const isUri = currentUser === "Uri";
-      const scaleControls = document.getElementById("scale-controls");
-      const staffTabs = document.getElementById("staff-tabs");
-      const footerActions = document.getElementById("uri-footer-actions");
+      const visiveis = usuarioLogado === "Uri"
+        ? state.tarefas
+        : state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, infoDia));
+      const total = visiveis.length;
+      const feitas = visiveis.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
+      const celebKey = `${hoje.dataKey}_${usuarioLogado}`;
 
-      document.getElementById("session-info").textContent = `${currentUser} • ${isUri ? "Acesso Full" : "Acesso Restrito"}`;
+      if (marcando && total > 0 && feitas === total && !state.celebrados[celebKey]) {
+        state.celebrados[celebKey] = true;
+        salvarEstado();
+        if (typeof confetti === "function") {
+          confetti({ particleCount: 80, spread: 65, origin: { y: 0.65 } });
+        }
+        mostrarToast("100% concluído hoje! Parabéns!");
+      } else if (marcando) {
+        mostrarToast("Tarefa concluída");
+      }
+    };
 
-      scaleControls.classList.toggle("hidden", !isUri);
-      staffTabs.classList.toggle("hidden", !isUri);
-      footerActions.classList.toggle("hidden", !isUri);
-
-      if (!isUri) return;
-
-      const { working, off, customSwap } = getEffectiveAssignments();
-      document.getElementById("scale-summary").textContent = customSwap
-        ? `Cobertura ativa: ${customSwap.coverBy} cobre ${customSwap.absentPerson}`
-        : `Trabalham: ${working.join(", ") || "Uri"} • Folga: ${off.join(", ") || "Ninguém"}`;
-
-      document.querySelectorAll(".week-btn").forEach((btn) => {
-        const w = Number(btn.dataset.week);
-        const active = w === state.weekIndex;
-        btn.className = `week-btn py-1.5 rounded-lg text-xs font-bold border ${
-          active ? "bg-red-600 text-white border-red-500" : "bg-neutral-950 text-neutral-300 border-neutral-800"
-        }`;
+    // PENDÊNCIAS
+    window.adicionarPendencia = () => {
+      const input = document.getElementById("nova-pendencia-input");
+      const prio = document.getElementById("nova-pendencia-prio").value;
+      const texto = input.value.trim();
+      if (!texto) return;
+      state.pendencias.unshift({
+        id: "p" + Date.now(),
+        texto,
+        prio,
+        autor: NOMES_DISPLAY[usuarioLogado] || usuarioLogado,
+        resolvida: false
       });
+      input.value = "";
+      salvarEstado();
+      renderizarTudo();
+      mostrarToast("Pendência registrada");
+    };
 
-      document.querySelectorAll(".day-btn").forEach((btn) => {
-        const d = Number(btn.dataset.day);
-        const active = d === state.dayIndex;
-        btn.className = `day-btn py-1.5 rounded-lg text-xs font-semibold border ${
-          active ? "bg-white text-neutral-950 border-white" : "bg-neutral-950 text-neutral-300 border-neutral-800"
-        }`;
-      });
+    window.togglePendencia = (id) => {
+      const p = state.pendencias.find(x => x.id === id);
+      if (p) p.resolvida = !p.resolvida;
+      salvarEstado();
+      renderizarTudo();
+    };
 
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        const tab = btn.dataset.tab;
-        const active = tab === state.activeTab;
-        btn.className = `tab-btn py-2 px-1 rounded-xl text-xs font-bold border truncate ${
-          active ? "bg-red-600 text-white border-red-500" : "bg-neutral-900 text-neutral-300 border-neutral-800"
-        }`;
-      });
-    }
+    window.excluirPendencia = (event, id) => {
+      event.stopPropagation();
+      state.pendencias = state.pendencias.filter(x => x.id !== id);
+      salvarEstado();
+      renderizarTudo();
+      mostrarToast("Pendência removida");
+    };
 
-    function renderPersonChecklist(person, isRestrictedSelfView) {
-      const container = document.getElementById("content-area");
-      const { assignments, off, customSwap } = getEffectiveAssignments();
+    window.limparPendenciasResolvidas = () => {
+      if (!confirm("Remover todas as pendências já resolvidas?")) return;
+      state.pendencias = state.pendencias.filter(p => !p.resolvida);
+      salvarEstado();
+      renderizarTudo();
+      mostrarToast("Pendências resolvidas removidas");
+    };
 
-      if (isRestrictedSelfView && off.includes(person) && (!customSwap || customSwap.absentPerson === person)) {
-        container.innerHTML = `
-          <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 text-center space-y-2">
-            <p class="text-base font-extrabold text-emerald-400">Hoje é seu dia de folga!</p>
-            <p class="text-xs text-neutral-300">Aproveite o descanso. As tarefas de hoje já foram redistribuídas na escala 5x2.</p>
-          </div>
-        `;
-        return;
+    // ADMIN
+    window.adminAdicionarTarefa = () => {
+      const titulo = document.getElementById("admin-task-title").value.trim();
+      const grupo = document.getElementById("admin-task-group").value;
+      const tag = document.getElementById("admin-task-tag").value;
+      if (!titulo) return;
+      state.tarefas.push({ id: "t" + Date.now(), titulo, grupo, tag });
+      document.getElementById("admin-task-title").value = "";
+      salvarEstado();
+      mudarAba("checklist");
+      mostrarToast("Nova tarefa adicionada");
+    };
+
+    window.resetarChecklistsDia = () => {
+      const hoje = getHojeInfo();
+      if (!confirm(`Limpar todas as marcações de hoje (${hoje.dataFormatada})?`)) return;
+      const prefix = `${hoje.dataKey}_`;
+      Object.keys(state.concluidas).forEach(k => { if (k.startsWith(prefix)) delete state.concluidas[k]; });
+      Object.keys(state.celebrados).forEach(k => { if (k.startsWith(prefix)) delete state.celebrados[k]; });
+      salvarEstado();
+      renderizarTudo();
+      mostrarToast("Marcações de hoje limpas");
+    };
+
+    // RELATÓRIO WHATSAPP (ADMIN vê tudo por vendedor; vendedor vê apenas as suas)
+    window.enviarRelatorioWhatsApp = () => {
+      const hoje = getHojeInfo();
+      const infoDia = obterAtribuicoesDeHoje(hoje);
+      const isAdmin = usuarioLogado === "Uri";
+
+      let msg = `*CHECKLIST OPERACIONAL • LOJA WENSE*
+`;
+      msg += `📅 ${hoje.tituloCompleto} (Semana ${hoje.semana})
+`;
+      msg += `👤 Enviado por: ${NOMES_DISPLAY[usuarioLogado]}
+`;
+
+      if (isAdmin) {
+        const folgaTxt = infoDia.folga ? NOMES_DISPLAY[infoDia.folga] : "Nenhuma (equipe completa)";
+        msg += `🌴 Folga do dia: ${folgaTxt}
+
+`;
+        msg += `*Resumo por Vendedor:*
+`;
+        ["Beto", "Lucas", "Joselito"].forEach(v => {
+          if (infoDia.folga === v) {
+            msg += `• ${NOMES_CURTOS[v]}: FOLGA
+`;
+          } else {
+            const tv = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, v, infoDia));
+            const fv = tv.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
+            const status = fv === tv.length ? "✅ Concluído" : `⚠️ ${tv.length - fv} pendente(s)`;
+            msg += `• ${NOMES_CURTOS[v]}: ${fv}/${tv.length} (${status})
+`;
+          }
+        });
+        const pendentes = state.tarefas.filter(t => !state.concluidas[`${hoje.dataKey}_${t.id}`]);
+        msg += `
+`;
+        if (pendentes.length > 0) {
+          msg += `*Tarefas em aberto (${pendentes.length}):*
+`;
+          pendentes.forEach(t => {
+            const respTxt = t.grupo === "Equipe"
+              ? "Equipe"
+              : infoDia.responsaveis[t.grupo].map(n => NOMES_CURTOS[n]).join(" / ");
+            msg += `- [${t.grupo}] ${t.titulo} (${respTxt})
+`;
+          });
+        } else {
+          msg += `✅ *Todas as ${state.tarefas.length} tarefas do dia foram concluídas!*
+`;
+        }
+      } else {
+        const minhas = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, infoDia));
+        const feitas = minhas.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
+        const pct = minhas.length ? Math.round((feitas / minhas.length) * 100) : 0;
+        const emAberto = minhas.filter(t => !state.concluidas[`${hoje.dataKey}_${t.id}`]);
+        msg += `📊 Meu progresso: ${feitas}/${minhas.length} (${pct}%)
+
+`;
+        if (emAberto.length > 0) {
+          msg += `*Minhas tarefas em aberto (${emAberto.length}):*
+`;
+          emAberto.forEach(t => { msg += `- ${t.titulo}
+`; });
+        } else {
+          msg += `✅ *Concluí todas as minhas tarefas de hoje!*
+`;
+        }
       }
 
-      const tasks = assignments[person] || [];
-      if (tasks.length === 0) {
-        container.innerHTML = `
-          <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 text-center space-y-1.5">
-            <p class="text-sm font-bold text-neutral-200">${person} está de folga neste dia</p>
-            <p class="text-xs text-neutral-400">Sem tarefas atribuídas para este perfil na escala atual.</p>
-          </div>
-        `;
-        return;
+      const pendAbertas = state.pendencias.filter(p => !p.resolvida);
+      if (pendAbertas.length > 0) {
+        msg += `
+*Pendências abertas (${pendAbertas.length}):*
+`;
+        pendAbertas.forEach(p => { msg += `• [${p.prio}] ${p.texto}
+`; });
       }
 
-      const doneCount = tasks.filter((t, idx) => getTaskRecord(person, t.id, idx).status === "done").length;
+      window.open(`https://wa.me/5573981120675?text=${encodeURIComponent(msg)}`, "_blank");
+    };
 
-      const cardsHtml = tasks
-        .map((task, idx) => {
-          const rec = getTaskRecord(person, task.id, idx);
-          const isDone = rec.status === "done";
-          const isPending = rec.status === "pending";
-          const borderClass = task.critical
-            ? "border-amber-500/50 bg-amber-950/15"
-            : "border-neutral-800 bg-neutral-900";
+    // MODAL PWA
+    window.abrirModalInstalar = () => document.getElementById("modal-instalar").classList.remove("hidden");
+    window.fecharModalInstalar = () => document.getElementById("modal-instalar").classList.add("hidden");
 
-          return `
-            <div class="border ${borderClass} rounded-2xl p-3.5 space-y-2.5">
-              <div class="flex items-start justify-between gap-2">
-                <div class="space-y-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-neutral-800 text-neutral-300">${task.area}</span>
-                    ${task.extraFromOff ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">Extra da folga</span>` : ""}
-                    ${task.critical ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-red-600/20 text-red-300 border border-red-500/30">Segurança Estúdio</span>` : ""}
+    // RENDERIZAÇÃO PRINCIPAL
+    function renderizarTudo() {
+      if (!usuarioLogado) return;
+      const hoje = getHojeInfo();
+      const infoDia = obterAtribuicoesDeHoje(hoje);
+      const isAdmin = usuarioLogado === "Uri";
+
+      document.getElementById("auto-date-text").innerText = hoje.tituloCompleto;
+      document.getElementById("auto-week-label").innerText = `Semana ${hoje.semana} do Ciclo 5x2`;
+
+      // Banner de Folga
+      const folgaBanner = document.getElementById("folga-banner");
+      if (hoje.ehDomingo) {
+        folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-sky-500/10 border border-sky-500/30 text-sky-200";
+        folgaBanner.innerHTML = `<i class="bi bi-moon-stars-fill text-sky-400 text-sm"></i><span>Hoje é domingo (exibindo escala de referência de segunda-feira).</span>`;
+      } else if (isAdmin) {
+        if (infoDia.folga) {
+          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-200";
+          folgaBanner.innerHTML = `<i class="bi bi-sun-fill text-amber-400 text-sm"></i><span>Folga de hoje: <strong>${NOMES_DISPLAY[infoDia.folga]}</strong> — tarefas do grupo diluídas.</span>`;
+        } else {
+          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 text-emerald-200";
+          folgaBanner.innerHTML = `<i class="bi bi-people-fill text-emerald-400 text-sm"></i><span>Equipe completa em loja hoje (sem folgas).</span>`;
+        }
+      } else {
+        if (infoDia.folga === usuarioLogado) {
+          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-amber-500/15 border border-amber-500/40 text-amber-200";
+          folgaBanner.innerHTML = `<i class="bi bi-umbrella-fill text-amber-400 text-sm"></i><span><strong>Hoje é a sua folga!</strong> Bom descanso.</span>`;
+        } else if (infoDia.folga) {
+          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-200";
+          folgaBanner.innerHTML = `<i class="bi bi-arrow-repeat text-amber-400 text-sm"></i><span>Dia com escala reduzida — suas tarefas já incluem o apoio necessário.</span>`;
+        } else {
+          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 text-emerald-200";
+          folgaBanner.innerHTML = `<i class="bi bi-check2-circle text-emerald-400 text-sm"></i><span>Suas funções do dia estão carregadas abaixo.</span>`;
+        }
+      }
+
+      // PAINEL ADMIN: Progresso Individual por Vendedor
+      const adminSummary = document.getElementById("admin-seller-summary");
+      const sellerBadge = document.getElementById("seller-my-badge");
+      if (isAdmin) {
+        adminSummary.classList.remove("hidden");
+        sellerBadge.classList.add("hidden");
+        adminSummary.innerHTML = `
+          <div class="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider px-0.5">Acompanhamento Individual</div>
+          <div class="grid grid-cols-3 gap-2">
+            ${["Beto", "Lucas", "Joselito"].map(v => {
+              const emFolga = infoDia.folga === v;
+              if (emFolga) {
+                return `
+                  <div class="rounded-2xl p-2.5 bg-amber-500/10 border border-amber-500/30 text-center">
+                    <div class="text-xs font-extrabold text-white">${NOMES_CURTOS[v]}</div>
+                    <div class="text-[9px] font-black text-amber-400 uppercase mt-1">Folga</div>
                   </div>
-                  <p class="text-sm font-semibold ${isDone ? "line-through text-neutral-400" : "text-white"}">${task.title}</p>
+                `;
+              }
+              const tv = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, v, infoDia));
+              const fv = tv.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
+              const pend = tv.length - fv;
+              const pctV = tv.length ? Math.round((fv / tv.length) * 100) : 0;
+              const ok = pend === 0;
+              return `
+                <div onclick="filtrarGrupo('${v}')" class="cursor-pointer rounded-2xl p-2.5 border transition-all ${ok ? "bg-emerald-500/10 border-emerald-500/40" : "bg-black/50 border-white/10 hover:border-[#FF4A40]/50"}">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-white">${NOMES_CURTOS[v]}</span>
+                    <span class="text-[9px] font-black ${ok ? "text-emerald-400" : "text-[#FF4A40]"}">${fv}/${tv.length}</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-black/70 rounded-full overflow-hidden mt-1.5">
+                    <div class="h-full ${ok ? "bg-emerald-400" : "bg-wense"}" style="width: ${pctV}%"></div>
+                  </div>
+                  <div class="text-[9px] font-bold mt-1 ${ok ? "text-emerald-400" : "text-amber-300"}">
+                    ${ok ? "Concluído" : `${pend} pend.`}
+                  </div>
                 </div>
-                ${rec.time ? `<span class="text-[11px] text-neutral-400 shrink-0">${rec.time}</span>` : ""}
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else {
+        adminSummary.classList.add("hidden");
+        const meuGrupo = ["A", "B", "C"].find(g => infoDia.base[g] === usuarioLogado);
+        const descGrupos = { A: "Reposição & Estoque", B: "Limpeza, Estúdio & Elétrica", C: "Instrumentos, Balcão & Layout" };
+        sellerBadge.classList.remove("hidden");
+        sellerBadge.innerHTML = infoDia.folga === usuarioLogado
+          ? ""
+          : `
+            <div class="rounded-2xl p-2.5 bg-black/50 border border-white/10 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-[#FF4A40]/20 text-[#FF4A40] border border-[#FF4A40]/30 flex items-center justify-center text-xs font-black">${meuGrupo || "★"}</span>
+                <div>
+                  <div class="text-xs font-extrabold text-white">Seu Grupo: ${meuGrupo ? "Grupo " + meuGrupo : "Equipe"}</div>
+                  <div class="text-[10px] text-neutral-400">${meuGrupo ? descGrupos[meuGrupo] : "Tarefas gerais"}</div>
+                </div>
               </div>
-
-              ${isPending && rec.reason ? `<p class="text-xs text-amber-300 bg-amber-950/40 border border-amber-800/40 rounded-lg px-2.5 py-1.5">Motivo: ${rec.reason}</p>` : ""}
-
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button type="button" data-action="done" data-person="${person}" data-task="${task.id}" data-idx="${idx}" class="task-action py-2 rounded-xl text-xs font-extrabold ${
-                  isDone ? "bg-emerald-600 text-white" : "bg-neutral-800 hover:bg-emerald-700 text-neutral-200"
-                }">
-                  ${isDone ? "✓ Concluído" : "Marcar OK"}
-                </button>
-                <button type="button" data-action="pending" data-person="${person}" data-task="${task.id}" data-idx="${idx}" class="task-action py-2 rounded-xl text-xs font-extrabold ${
-                  isPending ? "bg-amber-500 text-neutral-950" : "bg-neutral-800 hover:bg-amber-600 hover:text-neutral-950 text-neutral-200"
-                }">
-                  Pendente
-                </button>
-              </div>
+              <span class="text-[10px] font-bold text-neutral-400"><i class="bi bi-lock-fill"></i> Só suas funções</span>
             </div>
           `;
-        })
-        .join("");
+      }
 
-      const summaryText = `WENSE — Resumo de ${person} (${DAYS[state.dayIndex]}, Sem ${state.weekIndex + 1}): ${doneCount}/${tasks.length} concluídas.`;
-      const waHref = buildWhatsAppUrl(PHONES.Uri, summaryText);
+      // Barra de Progresso Principal
+      const tarefasProgresso = isAdmin
+        ? state.tarefas
+        : (infoDia.folga === usuarioLogado ? [] : state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, infoDia)));
+      const total = tarefasProgresso.length;
+      const feitas = tarefasProgresso.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
+      const pct = total ? Math.round((feitas / total) * 100) : 0;
 
-      container.innerHTML = `
-        <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3.5 flex items-center justify-between">
-          <div>
-            <p class="text-xs text-neutral-400">Checklist de ${person}</p>
-            <p class="text-sm font-extrabold text-white">${doneCount} de ${tasks.length} tarefas concluídas</p>
-          </div>
-          <a href="${waHref}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
-            Enviar Resumo
-          </a>
-        </div>
-        ${cardsHtml}
-      `;
+      document.getElementById("progress-title").innerHTML = isAdmin
+        ? `<i class="bi bi-graph-up-arrow text-[#FF4A40]"></i> Progresso geral da loja`
+        : `<i class="bi bi-graph-up-arrow text-[#FF4A40]"></i> Meu progresso hoje`;
+      document.getElementById("progress-label").innerText = `${feitas}/${total} (${pct}%)`;
+      document.getElementById("progress-bar").style.width = `${pct}%`;
 
-      container.querySelectorAll(".task-action").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const p = btn.dataset.person;
-          const tId = btn.dataset.task;
-          const idx = Number(btn.dataset.idx);
-          const action = btn.dataset.action;
-
-          if (action === "done") {
-            setTaskRecord(p, tId, idx, { status: "done", reason: "", time: nowTimeStr() });
-          } else {
-            const reason = prompt("Qual o motivo da pendência?") || "Sem observação";
-            setTaskRecord(p, tId, idx, { status: "pending", reason, time: nowTimeStr() });
-          }
-        });
+      // Abas
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        if (btn.id === "tab-admin-btn" && !isAdmin) {
+          btn.classList.add("hidden");
+          return;
+        }
+        const active = btn.dataset.tab === abaAtual;
+        btn.className = active
+          ? "tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border border-[#FF4A40] bg-[#FF4A40]/20 text-white flex items-center justify-center gap-1 shadow"
+          : "tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border border-white/10 glass-card text-neutral-400 hover:text-white flex items-center justify-center gap-1";
       });
-    }
+      document.getElementById("view-checklist").classList.toggle("hidden", abaAtual !== "checklist");
+      document.getElementById("view-pendencias").classList.toggle("hidden", abaAtual !== "pendencias");
+      document.getElementById("view-admin").classList.toggle("hidden", abaAtual !== "admin");
 
-    function renderUriPanel() {
-      const container = document.getElementById("content-area");
-      const { assignments, off } = getEffectiveAssignments();
+      // Filtros (somente Admin vê os filtros de outros funcionários/grupos)
+      const adminFilters = document.getElementById("admin-group-filters");
+      adminFilters.classList.toggle("hidden", !isAdmin);
+      if (isAdmin) {
+        document.querySelectorAll(".grp-btn").forEach(btn => {
+          const active = btn.dataset.grp === filtroAdmin;
+          btn.className = active
+            ? "grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border border-[#FF4A40] bg-wense text-white shadow"
+            : "grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04] text-neutral-400 hover:text-white";
+        });
+      }
 
-      const rowsHtml = STAFF.map((person) => {
-        const tasks = assignments[person] || [];
-        const done = tasks.filter((t, i) => getTaskRecord(person, t.id, i).status === "done").length;
-        const pending = tasks
-          .map((t, i) => ({ t, r: getTaskRecord(person, t.id, i) }))
-          .filter((x) => x.r.status === "pending");
+      // Lista de Tarefas
+      const container = document.getElementById("tasks-container");
+      container.innerHTML = "";
+      let filtradas = [];
 
-        const chargeMsg = `Olá ${person}, conferindo seu checklist de hoje na WENSE (${done}/${tasks.length} concluídas). Pode atualizar as pendências?`;
-        const chargeLink = buildWhatsAppUrl(PHONES[person], chargeMsg);
+      if (isAdmin) {
+        filtradas = state.tarefas.filter(t => {
+          if (filtroAdmin === "TodosGrupos") return true;
+          if (["Beto", "Lucas", "Joselito"].includes(filtroAdmin)) return tarefaPertenceAoVendedor(t, filtroAdmin, infoDia);
+          return t.grupo === filtroAdmin;
+        });
+      } else if (infoDia.folga === usuarioLogado) {
+        filtradas = [];
+      } else {
+        filtradas = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, infoDia));
+      }
 
-        return `
-          <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <p class="text-sm font-extrabold text-white">${person}</p>
-                <p class="text-xs text-neutral-400">${
-                  off.includes(person) && tasks.length === 0
-                    ? "Folga no dia"
-                    : `${done}/${tasks.length} tarefas feitas`
-                }</p>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-reset-pin="${person}" class="reset-pin-btn px-2.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-[11px] font-bold text-amber-300">
-                  Reset PIN
-                </button>
-                <a href="${chargeLink}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
-                  Cobrar Zap
-                </a>
-              </div>
+      if (filtradas.length === 0) {
+        container.innerHTML = infoDia.folga === usuarioLogado && !isAdmin
+          ? `<div class="glass-card rounded-2xl p-6 text-center text-xs text-amber-200"><i class="bi bi-sun-fill text-2xl text-amber-400 block mb-2"></i>Você está de folga hoje. Aproveite seu descanso!</div>`
+          : `<div class="glass-card rounded-2xl p-6 text-center text-xs text-neutral-400">Nenhuma tarefa neste filtro para hoje.</div>`;
+      }
+
+      filtradas.forEach(t => {
+        const key = `${hoje.dataKey}_${t.id}`;
+        const done = state.concluidas[key];
+        const isDil = t.grupo !== "Equipe" && infoDia.diluido[t.grupo];
+        const respLabel = isAdmin
+          ? (t.grupo === "Equipe" ? "Equipe" : infoDia.responsaveis[t.grupo].map(n => NOMES_CURTOS[n]).join(" / "))
+          : (t.grupo === "Equipe" ? "Equipe" : "Sua função");
+
+        const div = document.createElement("div");
+        div.onclick = () => toggleTarefa(t.id);
+        div.className = `task-card cursor-pointer rounded-2xl p-3.5 border ${done ? "done" : "glass-card"} flex items-start gap-3`;
+        div.innerHTML = `
+          <div class="mt-0.5 w-6 h-6 rounded-xl flex items-center justify-center shrink-0 border transition-all ${done ? "bg-emerald-500 border-emerald-400 text-black shadow-sm" : "border-white/20 bg-black/50"}">
+            ${done ? '<i class="bi bi-check-lg text-sm font-black"></i>' : ''}
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[13px] font-bold leading-snug ${done ? "line-through text-neutral-400" : "text-white"}">${t.titulo}</p>
+            <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] font-bold">
+              <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-neutral-300">${t.grupo === "Equipe" ? "Equipe" : "Grupo " + t.grupo}</span>
+              <span class="px-2 py-0.5 rounded-md bg-white/5 text-neutral-400">${t.tag}</span>
+              <span class="px-2 py-0.5 rounded-md ${isDil ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" : "bg-white/5 text-neutral-300"}">
+                <i class="bi bi-person-fill"></i> ${respLabel}
+              </span>
+              ${done ? `<span class="text-emerald-400 ml-auto font-extrabold"><i class="bi bi-check2-all"></i> ${NOMES_CURTOS[done.por] || done.por} • ${done.hora}</span>` : ''}
             </div>
-            ${
-              pending.length
-                ? `<div class="text-xs text-amber-300 space-y-1 border-t border-neutral-800 pt-2">
-                    ${pending.map((x) => `<p>• ${x.t.title}: <b>${x.r.reason || "Pendente"}</b></p>`).join("")}
-                   </div>`
-                : `<p class="text-[11px] text-neutral-500">Sem pendências registradas.</p>`
-            }
           </div>
         `;
-      }).join("");
+        container.appendChild(div);
+      });
 
-      container.innerHTML = rowsHtml;
+      // Pendências
+      const abertas = state.pendencias.filter(p => !p.resolvida).length;
+      const temResolvidas = state.pendencias.some(p => p.resolvida);
+      document.getElementById("pendencias-badge").innerText = abertas;
+      document.getElementById("btn-limpar-resolvidas").classList.toggle("hidden", !temResolvidas);
 
-      container.querySelectorAll(".reset-pin-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const targetPerson = btn.dataset.resetPin;
-          state.pins[targetPerson] = "1234";
-          persistState();
-          alert(`PIN de ${targetPerson} redefinido para 1234.`);
-        });
+      const pCont = document.getElementById("pendencias-container");
+      pCont.innerHTML = "";
+      if (state.pendencias.length === 0) {
+        pCont.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-xs text-neutral-400">Nenhuma pendência registrada 🎉</div>`;
+      }
+      state.pendencias.forEach(p => {
+        const prioBadge = p.prio === "Urgente"
+          ? "text-red-400 border-red-500/40 bg-red-500/15"
+          : p.prio === "Alta"
+            ? "text-amber-300 border-amber-500/40 bg-amber-500/15"
+            : "text-neutral-300 border-white/10 bg-white/5";
+        const div = document.createElement("div");
+        div.onclick = () => togglePendencia(p.id);
+        div.className = `cursor-pointer rounded-2xl p-3.5 border transition-all ${p.resolvida ? "opacity-55 border-emerald-500/30 bg-emerald-950/10" : "glass-card"} flex items-start gap-3`;
+        div.innerHTML = `
+          <div class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${p.resolvida ? "bg-emerald-500 border-emerald-400 text-black" : "border-white/25"}">
+            ${p.resolvida ? '<i class="bi bi-check text-xs font-black"></i>' : ''}
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[13px] font-bold ${p.resolvida ? "line-through text-neutral-400" : "text-white"}">${p.texto}</p>
+            <div class="flex items-center gap-2 mt-1.5 text-[10px]">
+              <span class="px-2 py-0.5 rounded-md border font-extrabold ${prioBadge}">${p.prio}</span>
+              <span class="text-neutral-400">por ${p.autor}</span>
+            </div>
+          </div>
+          <button onclick="excluirPendencia(event, '${p.id}')" title="Excluir pendência" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-red-500/20 text-neutral-500 hover:text-red-400 flex items-center justify-center shrink-0 transition-all">
+            <i class="bi bi-trash3 text-xs"></i>
+          </button>
+        `;
+        pCont.appendChild(div);
       });
     }
-
-    function renderMain() {
-      if (!currentUser) return;
-      renderControls();
-      if (currentUser === "Uri") {
-        if (state.activeTab === "Painel") {
-          renderUriPanel();
-        } else {
-          renderPersonChecklist(state.activeTab, false);
-        }
-      } else {
-        renderPersonChecklist(currentUser, true);
-      }
-    }
-
-    function renderAll() {
-      renderAuth();
-      renderMain();
-    }
-
-    function openPinModal(targetUser) {
-      document.getElementById("pin-modal-user").value = targetUser;
-      document.getElementById("pin-current").value = "";
-      document.getElementById("pin-new").value = "";
-      document.getElementById("pin-modal-msg").textContent = "";
-      document.getElementById("pin-modal").classList.remove("hidden");
-    }
-
-    function closePinModal() {
-      document.getElementById("pin-modal").classList.add("hidden");
-    }
-
-    document.getElementById("btn-login").addEventListener("click", () => {
-      const user = document.getElementById("login-user").value;
-      const pin = document.getElementById("login-pin").value.trim();
-      const msgEl = document.getElementById("auth-msg");
-
-      if (state.pins[user] === pin) {
-        msgEl.textContent = "";
-        currentUser = user;
-        saveSession(user);
-        document.getElementById("login-pin").value = "";
-        renderAll();
-      } else {
-        msgEl.textContent = "PIN incorreto. Tente novamente ou use 'Esqueci a senha'.";
-      }
-    });
-
-    document.getElementById("btn-forgot-pin").addEventListener("click", () => {
-      const user = document.getElementById("login-user").value;
-      const msgEl = document.getElementById("auth-msg");
-      if (user === "Uri") {
-        state.pins.Uri = "1234";
-        persistState();
-        msgEl.className = "text-xs text-emerald-400 min-h-[1rem]";
-        msgEl.textContent = "PIN do Uri restaurado para 1234.";
-      } else {
-        msgEl.className = "text-xs text-amber-400 min-h-[1rem]";
-        msgEl.textContent = `Peça para o Uri resetar seu PIN no Painel Uri ou pelo WhatsApp (${PHONES.Uri}).`;
-      }
-    });
-
-    document.getElementById("btn-open-change-pin-login").addEventListener("click", () => {
-      const user = document.getElementById("login-user").value;
-      openPinModal(user);
-    });
-
-    document.getElementById("btn-change-pin").addEventListener("click", () => {
-      if (currentUser) openPinModal(currentUser);
-    });
-
-    document.getElementById("btn-pin-cancel").addEventListener("click", closePinModal);
-
-    document.getElementById("btn-pin-save").addEventListener("click", () => {
-      const targetUser = document.getElementById("pin-modal-user").value;
-      const curr = document.getElementById("pin-current").value.trim();
-      const next = document.getElementById("pin-new").value.trim();
-      const msg = document.getElementById("pin-modal-msg");
-
-      if (state.pins[targetUser] !== curr) {
-        msg.textContent = "PIN atual não confere.";
-        return;
-      }
-      if (!/^\d{4}$/.test(next)) {
-        msg.textContent = "O novo PIN deve ter exatamente 4 números.";
-        return;
-      }
-      state.pins[targetUser] = next;
-      persistState();
-      closePinModal();
-      alert("PIN atualizado com sucesso.");
-    });
-
-    document.getElementById("btn-logout").addEventListener("click", () => {
-      currentUser = null;
-      saveSession(null);
-      renderAll();
-    });
-
-    document.querySelectorAll(".week-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.weekIndex = Number(btn.dataset.week);
-        persistState();
-        renderMain();
-      });
-    });
-
-    document.querySelectorAll(".day-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.dayIndex = Number(btn.dataset.day);
-        persistState();
-        renderMain();
-      });
-    });
-
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.activeTab = btn.dataset.tab;
-        persistState();
-        renderMain();
-      });
-    });
-
-    document.getElementById("btn-swap-today").addEventListener("click", () => {
-      const absentPerson = prompt("Quem vai faltar hoje? (Beto, Lucas ou Joselito)");
-      if (!absentPerson || !STAFF.includes(absentPerson)) return;
-      const coverBy = prompt("Quem vai cobrir? (Uri, Beto, Lucas ou Joselito)");
-      if (!coverBy || !["Uri", ...STAFF].includes(coverBy)) return;
-      state.swaps[getDayKey()] = { absentPerson, coverBy };
-      persistState();
-      renderMain();
-    });
-
-    document.getElementById("btn-reset-day").addEventListener("click", () => {
-      if (!confirm("Limpar marcações e trocas deste dia?")) return;
-      const prefix = `${getDayKey()}_`;
-      Object.keys(state.records).forEach((k) => {
-        if (k.startsWith(prefix)) delete state.records[k];
-      });
-      delete state.swaps[getDayKey()];
-      persistState();
-      renderMain();
-    });
-
-    document.getElementById("btn-send-uri-report").addEventListener("click", () => {
-      const { assignments } = getEffectiveAssignments();
-      const lines = [`Relatório WENSE (${DAYS[state.dayIndex]}, Sem ${state.weekIndex + 1}):`];
-      STAFF.forEach((p) => {
-        const tasks = assignments[p] || [];
-        const done = tasks.filter((t, i) => getTaskRecord(p, t.id, i).status === "done").length;
-        lines.push(`- ${p}: ${done}/${tasks.length} concluídas`);
-      });
-      window.open(buildWhatsAppUrl(PHONES.Uri, lines.join("\n")), "_blank", "noopener");
-    });
-
-    renderAll();
-    initFirebaseSync();
   </script>
 </body>
 </html>
