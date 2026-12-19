@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>WENSE • Checklist Operacional</title>
 
-  <!-- Favicon e Ícone Oficial PWA (Tornar App) -->
   <link rel="icon" type="image/jpeg" href="./icon.jpg">
   <link rel="apple-touch-icon" href="./icon.jpg">
   <meta name="mobile-web-app-capable" content="yes">
@@ -26,18 +25,17 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: #050505;
-      background-image: radial-gradient(circle at 50% -10%, rgba(255, 74, 64, 0.16), transparent 55%);
+      background-image: radial-gradient(circle at 50% -10%, rgba(255, 74, 64, 0.18), transparent 55%);
       min-height: 100vh;
     }
     .glass-card {
-      background: rgba(18, 18, 21, 0.78);
+      background: rgba(18, 18, 21, 0.8);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .color-wense { color: #FF4A40; }
     .bg-wense { background: linear-gradient(135deg, #FF5E54 0%, #E03228 100%); }
-    .border-wense { border-color: #FF4A40; }
 
     @keyframes shake {
       0%, 100% { transform: translateX(0); }
@@ -49,10 +47,10 @@
     .animate-shake { animation: shake 0.32s ease-in-out; }
 
     @keyframes popIn {
-      0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+      0% { opacity: 0; transform: translateY(10px) scale(0.97); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .pop-in { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .pop-in { animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
     .pin-dot { transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .pin-dot.filled {
@@ -64,8 +62,8 @@
     .task-card { transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
     .task-card:active { transform: scale(0.985); }
     .task-card.done {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(6, 78, 59, 0.12) 100%);
-      border-color: rgba(16, 185, 129, 0.42);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 78, 59, 0.14) 100%);
+      border-color: rgba(16, 185, 129, 0.45);
     }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -74,11 +72,35 @@
 </head>
 <body class="text-neutral-100 pb-28 select-none">
 
-  <!-- TOAST INTERATIVO -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-200 -translate-y-2">
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-200 -translate-y-2">
     <div class="glass-card border border-[#FF4A40]/40 text-white text-xs font-bold px-4 py-2 rounded-full shadow-2xl flex items-center gap-2 whitespace-nowrap">
       <i class="bi bi-lightning-charge-fill text-[#FF4A40]"></i>
       <span id="toast-msg">Atualizado!</span>
+    </div>
+  </div>
+
+  <!-- TELA VIBRANTE DE CELEBRAÇÃO POR PERÍODO -->
+  <div id="celebration-overlay" class="hidden fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="w-full max-w-sm rounded-3xl p-6 text-center bg-gradient-to-b from-[#1f1416] via-[#121216] to-[#09090b] border border-[#FF4A40]/40 shadow-2xl pop-in space-y-4">
+      <div class="mx-auto w-20 h-20 rounded-3xl bg-wense flex items-center justify-center shadow-xl shadow-[#FF4A40]/40">
+        <i id="celeb-icon" class="bi bi-trophy-fill text-4xl text-white"></i>
+      </div>
+      <div>
+        <span id="celeb-pill" class="inline-block text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 mb-2">
+          Etapa 100% Concluída
+        </span>
+        <h2 id="celeb-title" class="text-2xl font-black text-white tracking-tight">Abertura Zerada!</h2>
+        <p id="celeb-subtitle" class="text-xs text-neutral-300 mt-1.5 leading-relaxed">
+          Loja pronta, energia lá em cima e clientes bem atendidos.
+        </p>
+      </div>
+      <div class="rounded-2xl p-3 bg-white/[0.04] border border-white/10 text-xs font-bold text-amber-200" id="celeb-quote">
+        "Quem faz o básico bem feito domina o jogo."
+      </div>
+      <button onclick="fecharCelebracao()" class="w-full bg-wense hover:brightness-110 text-white text-sm font-black py-3 rounded-2xl shadow-lg shadow-[#FF4A40]/30 active:scale-95 transition-all">
+        Bora pro próximo!
+      </button>
     </div>
   </div>
 
@@ -148,7 +170,6 @@
       <i class="bi bi-calendar-event text-[#FF4A40] mr-1"></i> Carregando data...
     </div>
 
-    <!-- Seleção de Usuário com Avatares -->
     <div class="w-full glass-card rounded-3xl p-4 mb-3.5">
       <label class="block text-[10px] font-extrabold text-neutral-400 tracking-widest uppercase mb-3 text-center">Quem está acessando?</label>
       <div class="grid grid-cols-2 gap-2.5" id="user-selector">
@@ -177,7 +198,6 @@
       </div>
     </div>
 
-    <!-- PIN Pad -->
     <div id="pin-box" class="w-full glass-card rounded-3xl p-4">
       <div class="flex items-center justify-between mb-1 px-1">
         <span class="text-[10px] font-extrabold text-neutral-400 tracking-widest uppercase">PIN de 4 dígitos</span>
@@ -205,37 +225,61 @@
         <button onclick="apagarPin()" class="h-12 rounded-2xl bg-white/[0.02] hover:bg-white/[0.07] border border-white/5 text-lg font-bold text-neutral-400 active:scale-90 transition-all"><i class="bi bi-backspace"></i></button>
       </div>
 
-      <!-- Esqueci minha senha -->
       <button onclick="abrirModalEsqueciPin()" class="w-full mt-3.5 text-[11px] font-bold text-neutral-400 hover:text-[#FF4A40] transition-colors flex items-center justify-center gap-1">
         <i class="bi bi-question-circle"></i> Esqueci minha senha (PIN)
       </button>
     </div>
   </div>
 
-  <!-- CONTEÚDO PRINCIPAL DO APP -->
+  <!-- CONTEÚDO PRINCIPAL -->
   <main id="main-screen" class="hidden max-w-md mx-auto px-4 pt-3.5 space-y-3.5">
 
-    <!-- Cabeçalho Fixo com Data Atual e Semana Automática -->
+    <!-- Cabeçalho de Data / Semana -->
     <section class="glass-card rounded-3xl p-4 pop-in">
-      <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
         <div>
           <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#FF4A40] flex items-center gap-1">
-            <i class="bi bi-calendar2-check-fill"></i> <span id="auto-date-text">Quinta-feira, 17/12/2026</span>
+            <i class="bi bi-calendar2-check-fill"></i> <span id="auto-date-text">Sábado, 19/12/2026</span>
           </p>
-          <h2 class="text-sm font-black text-white mt-0.5" id="auto-week-label">Semana 1 do Ciclo 5x2</h2>
+          <h2 class="text-sm font-black text-white mt-0.5" id="auto-week-label">Semana 1 do Ciclo</h2>
         </div>
-        <span class="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-neutral-300 whitespace-nowrap">
-          Automático
-        </span>
+        <button id="btn-voltar-hoje" onclick="voltarParaHoje()" class="hidden text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-[#FF4A40]/20 border border-[#FF4A40]/40 text-[#FF4A40] whitespace-nowrap">
+          Hoje
+        </button>
       </div>
 
-      <!-- Banner de Folga (visível conforme perfil) -->
+      <!-- Navegador de Datas (Exclusivo Admin / Uri) -->
+      <div id="admin-date-navigator" class="hidden mb-3 rounded-2xl p-2.5 bg-black/55 border border-white/10 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1">
+            <i class="bi bi-calendar-range"></i> Simular Semana & Dia (Admin)
+          </span>
+          <button onclick="abrirModalRealocar()" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-wense text-white flex items-center gap-1 active:scale-95">
+            <i class="bi bi-arrow-left-right"></i> Realocar Funções
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="setSimSemana(1)" data-sim-sem="1" class="sim-sem-btn py-1.5 rounded-xl text-[10px] font-black border transition-all">Sem 1</button>
+          <button onclick="setSimSemana(2)" data-sim-sem="2" class="sim-sem-btn py-1.5 rounded-xl text-[10px] font-black border transition-all">Sem 2</button>
+          <button onclick="setSimSemana(3)" data-sim-sem="3" class="sim-sem-btn py-1.5 rounded-xl text-[10px] font-black border transition-all">Sem 3</button>
+        </div>
+        <div class="grid grid-cols-6 gap-1">
+          <button onclick="setSimDia('Seg')" data-sim-dia="Seg" class="sim-dia-btn py-1.5 rounded-lg text-[10px] font-black border transition-all">Seg</button>
+          <button onclick="setSimDia('Ter')" data-sim-dia="Ter" class="sim-dia-btn py-1.5 rounded-lg text-[10px] font-black border transition-all">Ter</button>
+          <button onclick="setSimDia('Qua')" data-sim-dia="Qua" class="sim-dia-btn py-1.5 rounded-lg text-[10px] font-black border transition-all">Qua</button>
+          <button onclick="setSimDia('Qui')" data-sim-dia="Qui" class="sim-dia-btn py-1.5 rounded-lg text-[10px] font-black border transition-all">Qui</button>
+          <button onclick="setSimDia('Sex')" data-sim-dia="Sex" class="sim-dia-btn py-1.5 rounded-lg text-[10px] font-black border transition-all">Sex</button>
+          <button onclick="setSimDia('Sab')" data-sim-dia="Sab" class="sim-dia-btn py-1.5 rounded-lg text-[10px] font-black border transition-all">Sáb</button>
+        </div>
+      </div>
+
+      <!-- Banner de Folga -->
       <div id="folga-banner" class="rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 border"></div>
 
-      <!-- ADMIN (URI): Painel de Progresso Individual por Vendedor -->
+      <!-- ADMIN: Resumo Individual -->
       <div id="admin-seller-summary" class="hidden mb-3 space-y-2"></div>
 
-      <!-- VENDEDOR: Resumo do seu próprio grupo hoje -->
+      <!-- VENDEDOR: Resumo do Grupo -->
       <div id="seller-my-badge" class="hidden mb-3"></div>
 
       <!-- Barra de Progresso -->
@@ -248,7 +292,7 @@
       </div>
     </section>
 
-    <!-- Abas Principais (Grid responsivo sem cortar no celular) -->
+    <!-- Abas -->
     <div id="tabs-bar" class="grid grid-cols-2 gap-2">
       <button onclick="mudarAba('checklist')" data-tab="checklist" class="tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border transition-all flex items-center justify-center gap-1">
         <i class="bi bi-check2-square"></i> <span>Checklist</span>
@@ -264,7 +308,23 @@
 
     <!-- ABA 1: CHECKLIST -->
     <section id="view-checklist" class="space-y-3 pop-in">
-      <!-- Filtros de Grupo (visíveis apenas para Uri / Admin) -->
+      <!-- Mensagem Diária Vibrante -->
+      <div class="rounded-2xl p-3.5 bg-gradient-to-br from-[#FF4A40]/20 via-black/45 to-amber-500/15 border border-[#FF4A40]/35 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[9px] font-black uppercase tracking-widest text-amber-300 flex items-center gap-1">
+            <i class="bi bi-fire"></i> Energia do Dia
+          </span>
+          <button onclick="trocarMensagemManual()" class="text-[10px] font-bold text-neutral-300 hover:text-white flex items-center gap-1">
+            <i class="bi bi-shuffle"></i> Outra frase
+          </button>
+        </div>
+        <p id="daily-quote-text" class="text-[12px] font-extrabold text-white leading-snug"></p>
+        <p class="text-[10px] text-amber-200/90 font-semibold leading-relaxed">
+          💡 <strong>Lembretes rápidos:</strong> estojo de palhetas • vitrine de acessórios de bateria • acessórios de guitarra • vitrine de pandeiros.
+        </p>
+      </div>
+
+      <!-- Filtros Admin -->
       <div id="admin-group-filters" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
         <button onclick="filtrarGrupo('TodosGrupos')" data-grp="TodosGrupos" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Todos</button>
         <button onclick="filtrarGrupo('Beto')" data-grp="Beto" class="grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border transition-all">Beto</button>
@@ -308,7 +368,7 @@
       <div id="pendencias-container" class="space-y-2.5"></div>
     </section>
 
-    <!-- ABA 3: PAINEL ADMIN (URI) -->
+    <!-- ABA 3: ADMIN -->
     <section id="view-admin" class="hidden space-y-3 pop-in">
       <div class="glass-card rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -318,8 +378,12 @@
           <span class="text-[10px] text-neutral-400 font-semibold">Acesso Total</span>
         </div>
 
+        <button onclick="abrirModalRealocar()" class="w-full bg-wense hover:brightness-110 text-white text-xs font-black py-3 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-[#FF4A40]/25 active:scale-95 transition-all">
+          <i class="bi bi-arrow-left-right"></i> Realocar Funções Individuais deste Dia
+        </button>
+
         <div class="bg-black/50 border border-white/10 rounded-2xl p-3 space-y-2">
-          <p class="text-[11px] font-bold text-neutral-300">Adicionar tarefa ao revezamento</p>
+          <p class="text-[11px] font-bold text-neutral-300">Adicionar tarefa ao checklist</p>
           <input id="admin-task-title" type="text" placeholder="Descrição da tarefa..." class="w-full bg-black/70 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF4A40]">
           <div class="grid grid-cols-2 gap-2">
             <select id="admin-task-group" class="bg-black/70 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-bold text-neutral-200">
@@ -328,19 +392,17 @@
               <option value="C">Grupo C (Instrumentos/Balcão/Layout)</option>
               <option value="Equipe">Equipe (Todos)</option>
             </select>
-            <select id="admin-task-tag" class="bg-black/70 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-bold text-neutral-200">
-              <option value="Abertura">Abertura</option>
-              <option value="Rotina">Rotina</option>
-              <option value="Reposição">Reposição</option>
-              <option value="Fechamento">Fechamento</option>
+            <select id="admin-task-etapa" class="bg-black/70 border border-white/10 rounded-xl px-2.5 py-2 text-xs font-bold text-neutral-200">
+              <option value="Abertura">1. Abertura</option>
+              <option value="Expediente">2. Expediente</option>
+              <option value="Fechamento">3. Fechamento</option>
             </select>
           </div>
-          <button onclick="adminAdicionarTarefa()" class="w-full bg-wense hover:brightness-110 text-white text-xs font-extrabold py-2.5 rounded-xl transition-all active:scale-95">
+          <button onclick="adminAdicionarTarefa()" class="w-full bg-white/10 hover:bg-white/15 border border-white/10 text-white text-xs font-extrabold py-2.5 rounded-xl transition-all active:scale-95">
             <i class="bi bi-plus-lg mr-1"></i> Adicionar ao Checklist
           </button>
         </div>
 
-        <!-- Segurança / Reset de PINs da Equipe -->
         <div class="bg-black/50 border border-white/10 rounded-2xl p-3 space-y-2">
           <p class="text-[11px] font-bold text-neutral-300"><i class="bi bi-key text-[#FF4A40] mr-1"></i> Gerenciar Senhas (PINs)</p>
           <button onclick="abrirModalTrocarPin()" class="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold py-2 rounded-xl transition-all">
@@ -352,14 +414,14 @@
         </div>
 
         <button onclick="resetarChecklistsDia()" class="w-full bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-extrabold py-2.5 rounded-2xl transition-all active:scale-95">
-          <i class="bi bi-arrow-counterclockwise mr-1"></i> Limpar Marcações de Hoje
+          <i class="bi bi-arrow-counterclockwise mr-1"></i> Limpar Marcações do Dia Selecionado
         </button>
       </div>
     </section>
 
   </main>
 
-  <!-- BARRA FIXA INFERIOR: RELATÓRIO WHATSAPP -->
+  <!-- FOOTER WHATSAPP -->
   <footer id="app-footer" class="hidden fixed bottom-0 left-0 right-0 z-40 glass-card border-t border-white/10 px-4 py-3">
     <div class="max-w-md mx-auto flex gap-2">
       <button onclick="enviarRelatorioWhatsApp()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black py-3 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/60 transition-all active:scale-95">
@@ -368,7 +430,35 @@
     </div>
   </footer>
 
-  <!-- MODAL "TROCAR SENHA (PIN)" -->
+  <!-- MODAL: REALOCAR FUNÇÕES INDIVIDUAIS DO DIA -->
+  <div id="modal-realocar" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card border border-white/15 rounded-3xl max-w-md w-full max-h-[86vh] flex flex-col shadow-2xl pop-in">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-black text-white flex items-center gap-2">
+            <i class="bi bi-arrow-left-right text-[#FF4A40]"></i> Realocar Funções deste Dia
+          </h3>
+          <p id="realocar-dia-sub" class="text-[10px] text-amber-300 font-bold mt-0.5"></p>
+        </div>
+        <button onclick="fecharModalRealocar()" class="w-8 h-8 rounded-full bg-white/5 text-neutral-400 hover:text-white flex items-center justify-center">
+          <i class="bi bi-x-lg text-xs"></i>
+        </button>
+      </div>
+
+      <div id="realocar-lista" class="p-3.5 space-y-2 overflow-y-auto flex-1"></div>
+
+      <div class="p-3.5 border-t border-white/10 flex gap-2">
+        <button onclick="limparRealocacoesDia()" class="px-3.5 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-neutral-300">
+          Restaurar Padrão
+        </button>
+        <button onclick="fecharModalRealocar()" class="flex-1 bg-wense text-white text-xs font-black py-2.5 rounded-2xl">
+          Concluir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TROCAR PIN -->
   <div id="modal-trocar-pin" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-card border border-white/15 rounded-3xl max-w-sm w-full p-5 shadow-2xl pop-in">
       <div class="flex items-center justify-between mb-3">
@@ -380,27 +470,18 @@
         </button>
       </div>
       <div class="space-y-2.5">
-        <div>
-          <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">PIN Atual (4 dígitos)</label>
-          <input id="pin-atual-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
-        </div>
-        <div>
-          <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Novo PIN (4 dígitos)</label>
-          <input id="pin-novo-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
-        </div>
-        <div>
-          <label class="block text-[10px] font-bold text-neutral-400 uppercase mb-1">Confirmar Novo PIN</label>
-          <input id="pin-confirma-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
-        </div>
+        <input id="pin-atual-input" type="password" inputmode="numeric" maxlength="4" placeholder="PIN Atual (4 dígitos)" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
+        <input id="pin-novo-input" type="password" inputmode="numeric" maxlength="4" placeholder="Novo PIN (4 dígitos)" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
+        <input id="pin-confirma-input" type="password" inputmode="numeric" maxlength="4" placeholder="Confirmar Novo PIN" class="w-full bg-black/70 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white tracking-widest text-center focus:outline-none focus:border-[#FF4A40]">
         <p id="trocar-pin-erro" class="text-xs text-[#FF4A40] font-bold text-center min-h-[16px]"></p>
       </div>
-      <button onclick="salvarNovoPin()" class="w-full mt-2 bg-wense text-white text-xs font-extrabold py-2.5 rounded-2xl shadow-lg shadow-[#FF4A40]/20">
+      <button onclick="salvarNovoPin()" class="w-full mt-2 bg-wense text-white text-xs font-extrabold py-2.5 rounded-2xl">
         Salvar Novo PIN
       </button>
     </div>
   </div>
 
-  <!-- MODAL "ESQUECI MINHA SENHA (PIN)" -->
+  <!-- MODAL ESQUECI PIN -->
   <div id="modal-esqueci-pin" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-card border border-white/15 rounded-3xl max-w-sm w-full p-5 shadow-2xl pop-in">
       <div class="flex items-center justify-between mb-3">
@@ -412,20 +493,20 @@
         </button>
       </div>
       <p class="text-xs text-neutral-300 leading-relaxed mb-3">
-        O PIN padrão inicial é <strong class="text-white">1234</strong>. Se você alterou e esqueceu, peça para o <strong class="text-white">Uri (Admin)</strong> redefinir pelo WhatsApp ou volte para o padrão abaixo.
+        O PIN padrão inicial é <strong class="text-white">1234</strong>. Peça ao <strong class="text-white">Uri (Admin)</strong> pelo WhatsApp ou volte para o padrão.
       </p>
       <div class="space-y-2">
-        <button onclick="pedirResetWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 rounded-2xl flex items-center justify-center gap-2 transition-all">
+        <button onclick="pedirResetWhatsApp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold py-2.5 rounded-2xl flex items-center justify-center gap-2">
           <i class="bi bi-whatsapp"></i> Pedir reset ao Uri
         </button>
-        <button onclick="redefinirMeuPinPadrao()" class="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-200 text-xs font-bold py-2.5 rounded-2xl transition-all">
+        <button onclick="redefinirMeuPinPadrao()" class="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-neutral-200 text-xs font-bold py-2.5 rounded-2xl">
           Voltar PIN para o padrão (1234)
         </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL "TORNAR APP" -->
+  <!-- MODAL TORNAR APP -->
   <div id="modal-instalar" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-card border border-white/15 rounded-3xl max-w-sm w-full p-5 shadow-2xl pop-in">
       <div class="flex items-center justify-between mb-3">
@@ -438,30 +519,24 @@
       </div>
       <div class="space-y-2.5 text-xs text-neutral-300">
         <div class="bg-black/60 p-3 rounded-2xl border border-white/10">
-          <p class="font-extrabold text-white mb-1 flex items-center gap-1.5">
-            <i class="bi bi-android2 text-emerald-400"></i> Android (Chrome)
-          </p>
-          <p class="text-neutral-400 leading-relaxed">Toque nos três pontinhos (<strong class="text-white">⋮</strong>) no canto superior e escolha <strong class="text-white">"Adicionar à tela inicial"</strong> ou <strong class="text-white">"Instalar aplicativo"</strong>.</p>
+          <p class="font-extrabold text-white mb-1"><i class="bi bi-android2 text-emerald-400 mr-1"></i> Android (Chrome)</p>
+          <p class="text-neutral-400">Toque em <strong class="text-white">⋮</strong> e escolha <strong class="text-white">"Adicionar à tela inicial"</strong>.</p>
         </div>
         <div class="bg-black/60 p-3 rounded-2xl border border-white/10">
-          <p class="font-extrabold text-white mb-1 flex items-center gap-1.5">
-            <i class="bi bi-apple text-white"></i> iPhone (Safari)
-          </p>
-          <p class="text-neutral-400 leading-relaxed">Toque em <strong class="text-white">Compartilhar</strong> (ícone de enviar/seta) e depois em <strong class="text-white">"Adicionar à Tela de Início"</strong>.</p>
+          <p class="font-extrabold text-white mb-1"><i class="bi bi-apple text-white mr-1"></i> iPhone (Safari)</p>
+          <p class="text-neutral-400">Toque em <strong class="text-white">Compartilhar</strong> e depois em <strong class="text-white">"Adicionar à Tela de Início"</strong>.</p>
         </div>
       </div>
-      <button onclick="fecharModalInstalar()" class="w-full mt-4 bg-wense text-white text-xs font-extrabold py-2.5 rounded-2xl shadow-lg shadow-[#FF4A40]/20">
+      <button onclick="fecharModalInstalar()" class="w-full mt-4 bg-wense text-white text-xs font-extrabold py-2.5 rounded-2xl">
         Fechar
       </button>
     </div>
   </div>
 
-  <!-- LÓGICA COMPLETA + FIRESTORE REAL-TIME -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-    // SUBSTITUA PELA SUA API KEY REAL DO FIREBASE PARA ATIVAR SINCRONIZAÇÃO EM NUVEM
     const firebaseConfig = {
       apiKey: "AIzaSyC...",
       authDomain: "appvendedoreswense.firebaseapp.com",
@@ -488,44 +563,29 @@
     const DIAS_NOMES = { Seg: "Segunda-feira", Ter: "Terça-feira", Qua: "Quarta-feira", Qui: "Quinta-feira", Sex: "Sexta-feira", Sab: "Sábado", Dom: "Domingo" };
     const PINS_PADRAO = { Beto: "1234", Lucas: "1234", Joselito: "1234", Uri: "1234" };
 
-    // CÁLCULO AUTOMÁTICO DA SEMANA (1, 2 ou 3) E DO DIA COM BASE NA DATA ATUAL
-    // Data âncora: segunda-feira, 14/12/2026 = início da Semana 1
-    function getHojeInfo() {
-      const agora = new Date();
-      const mapJsDay = { 0: "Dom", 1: "Seg", 2: "Ter", 3: "Qua", 4: "Qui", 5: "Sex", 6: "Sab" };
-      const jsDay = agora.getDay();
-      const diaReal = mapJsDay[jsDay];
-      // Domingo mostra a escala de segunda apenas como referência visual
-      const diaEscala = diaReal === "Dom" ? "Seg" : diaReal;
+    const MENSAGENS_DIARIAS = [
+      "🔥 Bora time! Loja brilhando, som no ponto e venda na mão — cliente entra encantado e sai fiel!",
+      "🎸 Quem cuida dos detalhes domina a loja. Cada instrumento limpo é um passo a mais na comissão!",
+      "⚡ Ritmo de campeão! Faça a abertura com capricho que o resto do dia flui no automático.",
+      "🏆 Equipe unida não deixa buraco: um cobre o outro, a loja respira e o resultado aparece.",
+      "🎶 Música boa começa no visual: vitrine alinhada chama o olhar que vira venda no balcão.",
+      "🚀 Hoje é dia de bater meta com sorriso no rosto e casa em ordem!",
+      "💎 Excelência não é sorte, é hábito. Menos de 5 minutos arrumando evitam horas de dor de cabeça.",
+      "🔥 Sem pressa, mas sem parar: cada tarefa riscada é menos peso no fechamento.",
+      "🎯 Cliente percebe quando a loja respeita o próprio espaço. Vamos deixar a Wense impecável!",
+      "🙌 Foco no agora: um puxa o estoque, outro cuida do layout e todo mundo ganha junto.",
+      "🌟 Loja organizada é vitrine de respeito. Bora fazer o melhor expediente da semana!",
+      "🥁 Batida firme! Quando o time se ajuda, até os dias mais corridos ficam leves.",
+      "🔊 Som ligado, casa limpa, mente afiada — hoje tem tudo pra ser um dia histórico!",
+      "💪 Orgulho de vestir a camisa da Wense: capricho hoje, tranquilidade amanhã!"
+    ];
 
-      const anchor = new Date(2026, 11, 14); // 14/12/2026 (Seg)
-      const hojeZero = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
-      const diffDias = Math.floor((hojeZero - anchor) / 86400000);
-      const diffSemanas = Math.floor(diffDias / 7);
-      const semana = (((diffSemanas % 3) + 3) % 3) + 1;
-
-      const dataKey = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
-      const dataFormatada = agora.toLocaleDateString("pt-BR");
-
-      return {
-        semana,
-        diaReal,
-        diaEscala,
-        dataKey,
-        dataFormatada,
-        ehDomingo: diaReal === "Dom",
-        tituloCompleto: `${DIAS_NOMES[diaReal]}, ${dataFormatada}`
-      };
-    }
-
-    // Folgas: Segunda, Quarta e Sexta (Lico = Joselito)
     const ESCALA_FOLGAS = {
-      1: { Seg: "Beto", Ter: null, Qua: "Lucas", Qui: null, Sex: "Joselito", Sab: null },
-      2: { Seg: "Lucas", Ter: null, Qua: "Joselito", Qui: null, Sex: "Beto", Sab: null },
-      3: { Seg: "Joselito", Ter: null, Qua: "Beto", Qui: null, Sex: "Lucas", Sab: null }
+      1: { Seg: null, Ter: "Beto", Qua: "Lucas", Qui: "Joselito", Sex: null, Sab: null },
+      2: { Seg: null, Ter: "Lucas", Qua: "Joselito", Qui: "Beto", Sex: null, Sab: null },
+      3: { Seg: null, Ter: "Joselito", Qua: "Beto", Qui: "Lucas", Sex: null, Sab: null }
     };
 
-    // Revezamento diário dos Grupos A, B e C entre Beto, Lucas e Joselito
     const RODIZIO_DIARIO = {
       1: {
         Seg: { A: "Lucas", B: "Joselito", C: "Beto" },
@@ -553,65 +613,91 @@
       }
     };
 
-    // Todas as 28 tarefas reais da Loja Wense
     const TAREFAS_INICIAIS = [
-      // Grupo A: Reposição & Estoque (8 tarefas)
-      { id: "a1", titulo: "Ligar os PCs e o sistema da loja", grupo: "A", tag: "Abertura" },
-      { id: "a5", titulo: "Verificar se as máquinas de cartão estão carregadas", grupo: "A", tag: "Caixa" },
-      { id: "b5", titulo: "Repor as capas de instrumentos", grupo: "A", tag: "Reposição" },
-      { id: "b6", titulo: "Repor os reparos", grupo: "A", tag: "Reposição" },
-      { id: "b7", titulo: "Repor glicerinas", grupo: "A", tag: "Reposição" },
-      { id: "c6", titulo: "Repor as cordas", grupo: "A", tag: "Reposição" },
-      { id: "c7", titulo: "Repor violões", grupo: "A", tag: "Reposição" },
-      { id: "c8", titulo: "Organizar os acessórios de guitarra e repor", grupo: "A", tag: "Reposição" },
+      { id: "ab1", titulo: "Ligar os computadores (regra: ligar na segunda, só desligar no sábado)", grupo: "A", etapa: "Abertura", tag: "Abertura" },
+      { id: "ab2", titulo: "Ligar as máquinas de cartão", grupo: "A", etapa: "Abertura", tag: "Abertura" },
+      { id: "ab3", titulo: "Ligar os celulares da loja", grupo: "A", etapa: "Abertura", tag: "Abertura" },
+      { id: "ab4", titulo: "Abrir a janela", grupo: "B", etapa: "Abertura", tag: "Abertura" },
+      { id: "ab5", titulo: "Ligar os ventiladores", grupo: "B", etapa: "Abertura", tag: "Abertura" },
+      { id: "ab6", titulo: "Ligar o som ambiente", grupo: "B", etapa: "Abertura", tag: "Abertura" },
+      { id: "ab7", titulo: "Ligar o LED da vitrine da entrada", grupo: "B", etapa: "Abertura", tag: "Abertura" },
+      { id: "ab8", titulo: "Deixar o balcão limpo (sem obstruções aos clientes)", grupo: "C", etapa: "Abertura", tag: "Abertura" },
 
-      // Grupo B: Limpeza, Estúdio & Elétrica (9 tarefas)
-      { id: "b1", titulo: "Baixar o toldo do sol (piso inferior e superior)", grupo: "B", tag: "Sol / Fachada" },
-      { id: "b2", titulo: "Varrer a loja e passar pano", grupo: "B", tag: "Limpeza" },
-      { id: "b3", titulo: "Verificar se tem sujeiras no chão: plástico, resto de cordas, embalagens, etc.", grupo: "B", tag: "Limpeza" },
-      { id: "b4", titulo: "Verificar se os banheiros estão limpos e com papel higiênico e sabão", grupo: "B", tag: "Banheiros" },
-      { id: "a2", titulo: "Ligar os ventiladores ao abrir a loja e desligar ao fechar", grupo: "B", tag: "Abertura / Fechamento" },
-      { id: "a3", titulo: "Ligar o som ambiente da loja ao abrir e desligar ao fechar", grupo: "B", tag: "Abertura / Fechamento" },
-      { id: "a7", titulo: "Ligar a iluminação da loja às 16h e desligar ao fechar a loja", grupo: "B", tag: "16h / Fechamento" },
-      { id: "b8", titulo: "Verificar a agenda do estúdio para fechar os depósitos", grupo: "B", tag: "Estúdio" },
-      { id: "b9", titulo: "Fechar as vitrines com as trancas", grupo: "B", tag: "Fechamento" },
+      { id: "ex1", titulo: "Repor produtos (capas, cordas, plugs, reparos, microfones, violões, caixas de som, glicerina)", grupo: "A", etapa: "Expediente", tag: "Reposição" },
+      { id: "ex2", titulo: "Arrumar as sacolas", grupo: "A", etapa: "Expediente", tag: "Reposição" },
+      { id: "ex3", titulo: "Varrer a loja e passar pano", grupo: "B", etapa: "Expediente", tag: "Limpeza" },
+      { id: "ex4", titulo: "Verificar os banheiros (papel e sabão)", grupo: "B", etapa: "Expediente", tag: "Banheiros" },
+      { id: "ex5", titulo: "Verificar bebedouro (água mineral)", grupo: "B", etapa: "Expediente", tag: "Loja" },
+      { id: "ex6", titulo: "Baixar o toldo do sol (térreo e 1º piso)", grupo: "B", etapa: "Expediente", tag: "Sol / Fachada" },
+      { id: "ex7", titulo: "Ligar os canhões de LED às 16h", grupo: "B", etapa: "Expediente", tag: "16h" },
+      { id: "ex8", titulo: "Verificar agenda do estúdio para fechar os depósitos", grupo: "B", etapa: "Expediente", tag: "Estúdio" },
+      { id: "ex9", titulo: "Limpar os violões e produtos", grupo: "C", etapa: "Expediente", tag: "Conservação" },
+      { id: "ex10", titulo: "Arrumar mostruário kids", grupo: "C", etapa: "Expediente", tag: "Mostruário" },
+      { id: "ex11", titulo: "Catar sujeira do chão (plástico, restos de embalagens, cordas etc.)", grupo: "C", etapa: "Expediente", tag: "Limpeza" },
+      { id: "ex12", titulo: "Ficar ligado no Zap da loja", grupo: "C", etapa: "Expediente", tag: "Atendimento" },
+      { id: "ex13", titulo: "Sempre manter alguém na entrada fazendo a segurança", grupo: "Equipe", etapa: "Expediente", tag: "Segurança" },
+      { id: "ex14", titulo: "Trancar as vitrines", grupo: "Equipe", etapa: "Expediente", tag: "Segurança" },
 
-      // Grupo C: Instrumentos, Balcão & Layout (8 tarefas)
-      { id: "a4", titulo: "Ligar o celular da loja ao abrir, desligar ao fechar e verificar se está carregado", grupo: "C", tag: "Abertura / Fechamento" },
-      { id: "a6", titulo: "Manter o balcão limpo para os clientes", grupo: "C", tag: "Atendimento" },
-      { id: "c1", titulo: "Limpar os instrumentos e produtos", grupo: "C", tag: "Conservação" },
-      { id: "c2", titulo: "Verificar se tem algum instrumento sem o plástico filme para proteger de poeira", grupo: "C", tag: "Poeira / Filme" },
-      { id: "c3", titulo: "Verificar se os violões estão no mostruário bem fixos e sem risco de cair", grupo: "C", tag: "Segurança" },
-      { id: "c4", titulo: "Arrumar o mostruário infantil", grupo: "C", tag: "Mostruário" },
-      { id: "c5", titulo: "Verificar se o piso superior está arrumado", grupo: "C", tag: "Piso Superior" },
-      { id: "c9", titulo: "Mudar o layout dos instrumentos", grupo: "C", tag: "Layout" },
-
-      // Equipe — Todos (3 tarefas)
-      { id: "e1", titulo: "Sempre ter um funcionário na entrada da loja fazendo a segurança", grupo: "Equipe", tag: "Segurança" },
-      { id: "e2", titulo: "Definir quem vai fechar a loja e o depósito no dia", grupo: "Equipe", tag: "Escala Fechamento" },
-      { id: "e3", titulo: "Fazer uma checagem geral antes de fechar loja: ventiladores, toldo, portas", grupo: "Equipe", tag: "Checagem Final" }
+      { id: "fe1", titulo: "Desligar as telas dos PCs (desligar PC por completo apenas no sábado)", grupo: "A", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe2", titulo: "Colocar máquinas e celulares para carregar", grupo: "A", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe3", titulo: "Subir o toldo", grupo: "B", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe4", titulo: "Fechar janelas", grupo: "B", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe5", titulo: "Desligar ventiladores e ar-condicionado", grupo: "B", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe6", titulo: "Desligar som", grupo: "B", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe7", titulo: "Desligar LED da vitrine da entrada", grupo: "B", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe8", titulo: "Desligar canhões de LED", grupo: "B", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe9", titulo: "Fechar depósito", grupo: "C", etapa: "Fechamento", tag: "Fechamento" },
+      { id: "fe10", titulo: "Ativar o alarme", grupo: "Equipe", etapa: "Fechamento", tag: "Segurança" }
     ];
 
-    let state = JSON.parse(localStorage.getItem("wense_state_v7")) || {
+    let state = JSON.parse(localStorage.getItem("wense_state_v10")) || {
       tarefas: TAREFAS_INICIAIS,
-      concluidas: {}, // { "2026-12-17_a1": { por: "Beto", hora: "08:30" } }
+      concluidas: {},
       pendencias: [],
       pins: { ...PINS_PADRAO },
-      celebrados: {}
+      realocacoesTarefas: {}, // { "S1_Ter_ab1": "Lucas" }
+      celebracoesEtapas: {}
     };
 
     if (!state.pins) state.pins = { ...PINS_PADRAO };
     if (!Array.isArray(state.pendencias)) state.pendencias = [];
+    if (!state.realocacoesTarefas) state.realocacoesTarefas = {};
+    if (!state.celebracoesEtapas) state.celebracoesEtapas = {};
 
     let usuarioSelecionado = null;
     let usuarioLogado = null;
     let pinAtual = "";
     let abaAtual = "checklist";
     let filtroAdmin = "TodosGrupos";
+    let simSemana = null;
+    let simDia = null;
+    let quoteOffset = 0;
 
-    // Atualiza data na tela de login imediatamente
-    const initHoje = getHojeInfo();
-    document.getElementById("login-date-badge").innerHTML = `<i class="bi bi-calendar-event text-[#FF4A40] mr-1"></i> ${initHoje.tituloCompleto} • Semana ${initHoje.semana}`;
+    function getRealHoje() {
+      const agora = new Date();
+      const mapJsDay = { 0: "Dom", 1: "Seg", 2: "Ter", 3: "Qua", 4: "Qui", 5: "Sex", 6: "Sab" };
+      const diaReal = mapJsDay[agora.getDay()];
+      const diaEscala = diaReal === "Dom" ? "Seg" : diaReal;
+      const anchor = new Date(2026, 11, 14);
+      const hojeZero = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+      const diffDias = Math.floor((hojeZero - anchor) / 86400000);
+      const semana = (((Math.floor(diffDias / 7) % 3) + 3) % 3) + 1;
+      const dataFormatada = agora.toLocaleDateString("pt-BR");
+      return { semana, diaReal, diaEscala, dataFormatada, ehDomingo: diaReal === "Dom", tituloCompleto: `${DIAS_NOMES[diaReal]}, ${dataFormatada}` };
+    }
+
+    function getDiaAtivo() {
+      const real = getRealHoje();
+      const isSim = usuarioLogado === "Uri" && (simSemana !== null || simDia !== null);
+      const semana = isSim ? (simSemana || real.semana) : real.semana;
+      const diaEscala = isSim ? (simDia || real.diaEscala) : real.diaEscala;
+      const dayKey = `S${semana}_${diaEscala}`;
+      const tituloCompleto = isSim ? `Simulação • ${DIAS_NOMES[diaEscala]} (Semana ${semana})` : real.tituloCompleto;
+      return { semana, diaEscala, dayKey, isSim, ehDomingo: !isSim && real.ehDomingo, tituloCompleto };
+    }
+
+    const initReal = getRealHoje();
+    document.getElementById("login-date-badge").innerHTML = `<i class="bi bi-calendar-event text-[#FF4A40] mr-1"></i> ${initReal.tituloCompleto} • Semana ${initReal.semana}`;
 
     function mostrarToast(msg) {
       const toast = document.getElementById("toast");
@@ -626,19 +712,21 @@
     }
 
     function salvarEstado() {
-      localStorage.setItem("wense_state_v7", JSON.stringify(state));
+      localStorage.setItem("wense_state_v10", JSON.stringify(state));
       if (db) {
-        setDoc(doc(db, "operacional", "wense_v7"), state, { merge: true }).catch(() => {});
+        setDoc(doc(db, "operacional", "wense_v10"), state, { merge: true }).catch(() => {});
       }
     }
 
     if (db) {
-      onSnapshot(doc(db, "operacional", "wense_v7"), (snap) => {
+      onSnapshot(doc(db, "operacional", "wense_v10"), (snap) => {
         if (snap.exists()) {
           state = snap.data();
           if (!state.pins) state.pins = { ...PINS_PADRAO };
           if (!Array.isArray(state.pendencias)) state.pendencias = [];
-          localStorage.setItem("wense_state_v7", JSON.stringify(state));
+          if (!state.realocacoesTarefas) state.realocacoesTarefas = {};
+          if (!state.celebracoesEtapas) state.celebracoesEtapas = {};
+          localStorage.setItem("wense_state_v10", JSON.stringify(state));
           renderizarTudo();
         }
       });
@@ -658,29 +746,24 @@
     };
 
     function atualizarDots() {
-      document.querySelectorAll(".pin-dot").forEach((dot, i) => {
-        dot.classList.toggle("filled", i < pinAtual.length);
-      });
+      document.querySelectorAll(".pin-dot").forEach((dot, i) => dot.classList.toggle("filled", i < pinAtual.length));
     }
 
     window.digitarPin = (num) => {
       if (!usuarioSelecionado) {
         document.getElementById("pin-error").innerText = "Escolha seu nome acima primeiro";
-        const box = document.getElementById("pin-box");
-        box.classList.remove("animate-shake");
-        void box.offsetWidth;
-        box.classList.add("animate-shake");
         return;
       }
       if (pinAtual.length >= 4) return;
       pinAtual += num;
       atualizarDots();
-
       if (pinAtual.length === 4) {
         setTimeout(() => {
           const pinCorreto = state.pins[usuarioSelecionado] || PINS_PADRAO[usuarioSelecionado];
           if (pinCorreto === pinAtual) {
             usuarioLogado = usuarioSelecionado;
+            simSemana = null;
+            simDia = null;
             filtroAdmin = "TodosGrupos";
             abaAtual = "checklist";
             document.getElementById("auth-screen").classList.add("hidden");
@@ -721,97 +804,147 @@
       atualizarDots();
     };
 
-    // TROCAR SENHA (PIN)
-    window.abrirModalTrocarPin = () => {
-      document.getElementById("pin-atual-input").value = "";
-      document.getElementById("pin-novo-input").value = "";
-      document.getElementById("pin-confirma-input").value = "";
-      document.getElementById("trocar-pin-erro").innerText = "";
-      document.getElementById("modal-trocar-pin").classList.remove("hidden");
+    // SIMULAÇÃO ADMIN
+    window.setSimSemana = (sem) => {
+      const real = getRealHoje();
+      simSemana = sem;
+      if (!simDia) simDia = real.diaEscala;
+      renderizarTudo();
     };
-    window.fecharModalTrocarPin = () => document.getElementById("modal-trocar-pin").classList.add("hidden");
-
-    window.salvarNovoPin = () => {
-      const atual = document.getElementById("pin-atual-input").value.trim();
-      const novo = document.getElementById("pin-novo-input").value.trim();
-      const conf = document.getElementById("pin-confirma-input").value.trim();
-      const erroEl = document.getElementById("trocar-pin-erro");
-      const pinCorreto = state.pins[usuarioLogado] || "1234";
-
-      if (atual !== pinCorreto) { erroEl.innerText = "PIN atual incorreto."; return; }
-      if (!/^\d{4}$/.test(novo)) { erroEl.innerText = "O novo PIN deve ter exatamente 4 números."; return; }
-      if (novo !== conf) { erroEl.innerText = "A confirmação não confere."; return; }
-
-      state.pins[usuarioLogado] = novo;
-      salvarEstado();
-      fecharModalTrocarPin();
-      mostrarToast("PIN alterado com sucesso!");
+    window.setSimDia = (dia) => {
+      const real = getRealHoje();
+      simDia = dia;
+      if (!simSemana) simSemana = real.semana;
+      renderizarTudo();
     };
+    window.voltarParaHoje = () => { simSemana = null; simDia = null; renderizarTudo(); mostrarToast("Voltou para hoje"); };
 
-    // ESQUECI MINHA SENHA (PIN)
-    window.abrirModalEsqueciPin = () => document.getElementById("modal-esqueci-pin").classList.remove("hidden");
-    window.fecharModalEsqueciPin = () => document.getElementById("modal-esqueci-pin").classList.add("hidden");
-
-    window.pedirResetWhatsApp = () => {
-      const nome = usuarioSelecionado ? NOMES_DISPLAY[usuarioSelecionado] : "um vendedor";
-      const msg = `Olá Uri! Esqueci meu PIN do app Checklist WENSE (${nome}). Pode redefinir para mim?`;
-      window.open(`https://wa.me/5573981120675?text=${encodeURIComponent(msg)}`, "_blank");
-      fecharModalEsqueciPin();
-    };
-
-    window.redefinirMeuPinPadrao = () => {
-      if (!usuarioSelecionado) {
-        mostrarToast("Selecione seu nome primeiro");
-        fecharModalEsqueciPin();
-        return;
-      }
-      if (!confirm(`Voltar o PIN de ${NOMES_DISPLAY[usuarioSelecionado]} para 1234?`)) return;
-      state.pins[usuarioSelecionado] = "1234";
-      salvarEstado();
-      fecharModalEsqueciPin();
-      mostrarToast(`PIN de ${NOMES_DISPLAY[usuarioSelecionado]} voltou para 1234`);
-    };
-
-    window.resetarPinsEquipe = () => {
-      if (!confirm("Redefinir o PIN de todos os usuários para 1234?")) return;
-      state.pins = { ...PINS_PADRAO };
-      salvarEstado();
-      mostrarToast("Todos os PINs redefinidos para 1234");
-    };
-
-    // NAVEGAÇÃO
-    window.mudarAba = (aba) => { abaAtual = aba; renderizarTudo(); };
-    window.filtrarGrupo = (grp) => { filtroAdmin = grp; renderizarTudo(); };
-
-    // REVEZAMENTO E DILUIÇÃO EM FOLGA (AUTOMÁTICO PARA HOJE)
-    function obterAtribuicoesDeHoje(hoje) {
-      const base = { ...(RODIZIO_DIARIO[hoje.semana]?.[hoje.diaEscala] || { A: "Beto", B: "Lucas", C: "Joselito" }) };
-      const folga = hoje.ehDomingo ? null : (ESCALA_FOLGAS[hoje.semana]?.[hoje.diaEscala] || null);
-      const diluido = { A: false, B: false, C: false };
-      const responsaveis = { A: [base.A], B: [base.B], C: [base.C] };
-
+    // ATRIBUIÇÃO BASE + REALOCAÇÃO INDIVIDUAL
+    function obterAtribuicoesBase(dia) {
+      const base = { ...(RODIZIO_DIARIO[dia.semana]?.[dia.diaEscala] || { A: "Beto", B: "Lucas", C: "Joselito" }) };
+      const folga = dia.ehDomingo ? null : (ESCALA_FOLGAS[dia.semana]?.[dia.diaEscala] || null);
+      const responsaveisGrupo = { A: [base.A], B: [base.B], C: [base.C] };
       if (folga) {
         const ativos = ["Beto", "Lucas", "Joselito"].filter(v => v !== folga);
         ["A", "B", "C"].forEach(grp => {
-          if (base[grp] === folga) {
-            diluido[grp] = true;
-            responsaveis[grp] = ativos;
-          }
+          if (base[grp] === folga) responsaveisGrupo[grp] = ativos;
         });
       }
-      return { base, folga, diluido, responsaveis };
+      return { base, folga, responsaveisGrupo };
     }
 
-    function tarefaPertenceAoVendedor(tarefa, vendedor, infoDia) {
-      if (tarefa.grupo === "Equipe") return true;
-      return infoDia.responsaveis[tarefa.grupo]?.includes(vendedor);
+    function obterResponsaveisTarefa(tarefa, dia, infoBase) {
+      const overrideKey = `${dia.dayKey}_${tarefa.id}`;
+      const override = state.realocacoesTarefas[overrideKey];
+      if (override) {
+        if (override === "Equipe") return { nomes: ["Beto", "Lucas", "Joselito"], realocada: true, label: "Equipe (Realocada)" };
+        return { nomes: [override], realocada: true, label: `${NOMES_CURTOS[override]} (Realocada)` };
+      }
+      if (tarefa.grupo === "Equipe") return { nomes: ["Beto", "Lucas", "Joselito"], realocada: false, label: "Equipe" };
+      const nomes = infoBase.responsaveisGrupo[tarefa.grupo] || [];
+      return { nomes, realocada: false, label: nomes.map(n => NOMES_CURTOS[n]).join(" / ") };
     }
 
-    // TOGGLE TAREFA + CONFETE EM 100%
+    function tarefaPertenceAoVendedor(tarefa, vendedor, dia, infoBase) {
+      return obterResponsaveisTarefa(tarefa, dia, infoBase).nomes.includes(vendedor);
+    }
+
+    // MODAL REALOCAR FUNÇÕES INDIVIDUAIS
+    window.abrirModalRealocar = () => {
+      const dia = getDiaAtivo();
+      const infoBase = obterAtribuicoesBase(dia);
+      document.getElementById("realocar-dia-sub").innerText = `${dia.tituloCompleto} • Escolha quem assume cada tarefa`;
+      const lista = document.getElementById("realocar-lista");
+      lista.innerHTML = "";
+
+      state.tarefas.forEach(t => {
+        const overrideKey = `${dia.dayKey}_${t.id}`;
+        const atual = state.realocacoesTarefas[overrideKey] || "";
+        const respBase = t.grupo === "Equipe" ? "Equipe" : (infoBase.responsaveisGrupo[t.grupo] || []).map(n => NOMES_CURTOS[n]).join("/");
+
+        const row = document.createElement("div");
+        row.className = `rounded-2xl p-3 border ${atual ? "bg-amber-500/10 border-amber-500/40" : "bg-black/50 border-white/10"} flex items-center justify-between gap-2`;
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-white leading-snug">${t.titulo}</p>
+            <p class="text-[10px] text-neutral-400 mt-0.5">${t.etapa} • Padrão: <strong class="text-neutral-200">${respBase}</strong></p>
+          </div>
+          <select onchange="setRealocacaoTarefa('${t.id}', this.value)" class="bg-black/80 border border-white/15 rounded-xl px-2 py-1.5 text-[11px] font-bold text-white shrink-0">
+            <option value="" ${atual === "" ? "selected" : ""}>Padrão</option>
+            <option value="Beto" ${atual === "Beto" ? "selected" : ""}>Beto</option>
+            <option value="Lucas" ${atual === "Lucas" ? "selected" : ""}>Lucas</option>
+            <option value="Joselito" ${atual === "Joselito" ? "selected" : ""}>Lico</option>
+            <option value="Equipe" ${atual === "Equipe" ? "selected" : ""}>Equipe</option>
+          </select>
+        `;
+        lista.appendChild(row);
+      });
+
+      document.getElementById("modal-realocar").classList.remove("hidden");
+    };
+
+    window.fecharModalRealocar = () => document.getElementById("modal-realocar").classList.add("hidden");
+
+    window.setRealocacaoTarefa = (tarefaId, destino) => {
+      const dia = getDiaAtivo();
+      const key = `${dia.dayKey}_${tarefaId}`;
+      if (destino) state.realocacoesTarefas[key] = destino;
+      else delete state.realocacoesTarefas[key];
+      salvarEstado();
+      renderizarTudo();
+      mostrarToast(destino ? `Realocada para ${NOMES_CURTOS[destino] || destino}` : "Voltou para o padrão");
+    };
+
+    window.limparRealocacoesDia = () => {
+      const dia = getDiaAtivo();
+      const prefix = `${dia.dayKey}_`;
+      Object.keys(state.realocacoesTarefas).forEach(k => { if (k.startsWith(prefix)) delete state.realocacoesTarefas[k]; });
+      salvarEstado();
+      abrirModalRealocar();
+      renderizarTudo();
+      mostrarToast("Realocações do dia restauradas");
+    };
+
+    // CELEBRAÇÃO POR ETAPA
+    function verificarCelebracaoEtapa(dia, infoBase) {
+      if (usuarioLogado === "Uri") return;
+      const etapas = [
+        { key: "Abertura", titulo: "Abertura Zerada!", sub: "Loja ligada, limpa e pronta pra vender.", icon: "bi-sunrise-fill" },
+        { key: "Expediente", titulo: "Expediente no Talento!", sub: "Estoque, limpeza e atendimento em dia.", icon: "bi-lightning-charge-fill" },
+        { key: "Fechamento", titulo: "Fechamento Perfeito!", sub: "Tudo seguro e desligado. Bom descanso!", icon: "bi-moon-stars-fill" }
+      ];
+
+      for (const et of etapas) {
+        const tarefasEt = state.tarefas.filter(t => t.etapa === et.key && tarefaPertenceAoVendedor(t, usuarioLogado, dia, infoBase));
+        if (tarefasEt.length === 0) continue;
+        const todasFeitas = tarefasEt.every(t => state.concluidas[`${dia.dayKey}_${t.id}`]);
+        const celebKey = `${dia.dayKey}_${usuarioLogado}_${et.key}`;
+        if (todasFeitas && !state.celebracoesEtapas[celebKey]) {
+          state.celebracoesEtapas[celebKey] = true;
+          salvarEstado();
+
+          document.getElementById("celeb-pill").innerText = `${et.key} 100% Concluída`;
+          document.getElementById("celeb-title").innerText = et.titulo;
+          document.getElementById("celeb-subtitle").innerText = et.sub;
+          document.getElementById("celeb-icon").className = `bi ${et.icon} text-4xl text-white`;
+          document.getElementById("celeb-quote").innerText = MENSAGENS_DIARIAS[(dia.semana * 7 + Math.floor(Math.random() * MENSAGENS_DIARIAS.length)) % MENSAGENS_DIARIAS.length];
+          document.getElementById("celebration-overlay").classList.remove("hidden");
+
+          if (typeof confetti === "function") {
+            confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } });
+          }
+          break;
+        }
+      }
+    }
+
+    window.fecharCelebracao = () => document.getElementById("celebration-overlay").classList.add("hidden");
+
+    // TOGGLE TAREFA
     window.toggleTarefa = (id) => {
-      const hoje = getHojeInfo();
-      const infoDia = obterAtribuicoesDeHoje(hoje);
-      const key = `${hoje.dataKey}_${id}`;
+      const dia = getDiaAtivo();
+      const infoBase = obterAtribuicoesBase(dia);
+      const key = `${dia.dayKey}_${id}`;
       const marcando = !state.concluidas[key];
 
       if (marcando) {
@@ -822,24 +955,7 @@
       }
       salvarEstado();
       renderizarTudo();
-
-      const visiveis = usuarioLogado === "Uri"
-        ? state.tarefas
-        : state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, infoDia));
-      const total = visiveis.length;
-      const feitas = visiveis.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
-      const celebKey = `${hoje.dataKey}_${usuarioLogado}`;
-
-      if (marcando && total > 0 && feitas === total && !state.celebrados[celebKey]) {
-        state.celebrados[celebKey] = true;
-        salvarEstado();
-        if (typeof confetti === "function") {
-          confetti({ particleCount: 80, spread: 65, origin: { y: 0.65 } });
-        }
-        mostrarToast("100% concluído hoje! Parabéns!");
-      } else if (marcando) {
-        mostrarToast("Tarefa concluída");
-      }
+      if (marcando) verificarCelebracaoEtapa(dia, infoBase);
     };
 
     // PENDÊNCIAS
@@ -848,49 +964,27 @@
       const prio = document.getElementById("nova-pendencia-prio").value;
       const texto = input.value.trim();
       if (!texto) return;
-      state.pendencias.unshift({
-        id: "p" + Date.now(),
-        texto,
-        prio,
-        autor: NOMES_DISPLAY[usuarioLogado] || usuarioLogado,
-        resolvida: false
-      });
+      state.pendencias.unshift({ id: "p" + Date.now(), texto, prio, autor: NOMES_DISPLAY[usuarioLogado] || usuarioLogado, resolvida: false });
       input.value = "";
       salvarEstado();
       renderizarTudo();
       mostrarToast("Pendência registrada");
     };
-
-    window.togglePendencia = (id) => {
-      const p = state.pendencias.find(x => x.id === id);
-      if (p) p.resolvida = !p.resolvida;
-      salvarEstado();
-      renderizarTudo();
-    };
-
-    window.excluirPendencia = (event, id) => {
-      event.stopPropagation();
-      state.pendencias = state.pendencias.filter(x => x.id !== id);
-      salvarEstado();
-      renderizarTudo();
-      mostrarToast("Pendência removida");
-    };
-
-    window.limparPendenciasResolvidas = () => {
-      if (!confirm("Remover todas as pendências já resolvidas?")) return;
-      state.pendencias = state.pendencias.filter(p => !p.resolvida);
-      salvarEstado();
-      renderizarTudo();
-      mostrarToast("Pendências resolvidas removidas");
-    };
+    window.togglePendencia = (id) => { const p = state.pendencias.find(x => x.id === id); if (p) p.resolvida = !p.resolvida; salvarEstado(); renderizarTudo(); };
+    window.excluirPendencia = (e, id) => { e.stopPropagation(); state.pendencias = state.pendencias.filter(x => x.id !== id); salvarEstado(); renderizarTudo(); };
+    window.limparPendenciasResolvidas = () => { if (!confirm("Remover pendências resolvidas?")) return; state.pendencias = state.pendencias.filter(p => !p.resolvida); salvarEstado(); renderizarTudo(); };
 
     // ADMIN
+    window.mudarAba = (aba) => { abaAtual = aba; renderizarTudo(); };
+    window.filtrarGrupo = (grp) => { filtroAdmin = grp; renderizarTudo(); };
+    window.trocarMensagemManual = () => { quoteOffset++; renderizarTudo(); };
+
     window.adminAdicionarTarefa = () => {
       const titulo = document.getElementById("admin-task-title").value.trim();
       const grupo = document.getElementById("admin-task-group").value;
-      const tag = document.getElementById("admin-task-tag").value;
+      const etapa = document.getElementById("admin-task-etapa").value;
       if (!titulo) return;
-      state.tarefas.push({ id: "t" + Date.now(), titulo, grupo, tag });
+      state.tarefas.push({ id: "t" + Date.now(), titulo, grupo, etapa, tag: etapa });
       document.getElementById("admin-task-title").value = "";
       salvarEstado();
       mudarAba("checklist");
@@ -898,326 +992,224 @@
     };
 
     window.resetarChecklistsDia = () => {
-      const hoje = getHojeInfo();
-      if (!confirm(`Limpar todas as marcações de hoje (${hoje.dataFormatada})?`)) return;
-      const prefix = `${hoje.dataKey}_`;
+      const dia = getDiaAtivo();
+      if (!confirm(`Limpar marcações de ${dia.tituloCompleto}?`)) return;
+      const prefix = `${dia.dayKey}_`;
       Object.keys(state.concluidas).forEach(k => { if (k.startsWith(prefix)) delete state.concluidas[k]; });
-      Object.keys(state.celebrados).forEach(k => { if (k.startsWith(prefix)) delete state.celebrados[k]; });
+      Object.keys(state.celebracoesEtapas).forEach(k => { if (k.startsWith(prefix)) delete state.celebracoesEtapas[k]; });
       salvarEstado();
       renderizarTudo();
-      mostrarToast("Marcações de hoje limpas");
+      mostrarToast("Marcações limpas");
     };
 
-    // RELATÓRIO WHATSAPP (ADMIN vê tudo por vendedor; vendedor vê apenas as suas)
-    window.enviarRelatorioWhatsApp = () => {
-      const hoje = getHojeInfo();
-      const infoDia = obterAtribuicoesDeHoje(hoje);
-      const isAdmin = usuarioLogado === "Uri";
-
-      let msg = `*CHECKLIST OPERACIONAL • LOJA WENSE*
-`;
-      msg += `📅 ${hoje.tituloCompleto} (Semana ${hoje.semana})
-`;
-      msg += `👤 Enviado por: ${NOMES_DISPLAY[usuarioLogado]}
-`;
-
-      if (isAdmin) {
-        const folgaTxt = infoDia.folga ? NOMES_DISPLAY[infoDia.folga] : "Nenhuma (equipe completa)";
-        msg += `🌴 Folga do dia: ${folgaTxt}
-
-`;
-        msg += `*Resumo por Vendedor:*
-`;
-        ["Beto", "Lucas", "Joselito"].forEach(v => {
-          if (infoDia.folga === v) {
-            msg += `• ${NOMES_CURTOS[v]}: FOLGA
-`;
-          } else {
-            const tv = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, v, infoDia));
-            const fv = tv.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
-            const status = fv === tv.length ? "✅ Concluído" : `⚠️ ${tv.length - fv} pendente(s)`;
-            msg += `• ${NOMES_CURTOS[v]}: ${fv}/${tv.length} (${status})
-`;
-          }
-        });
-        const pendentes = state.tarefas.filter(t => !state.concluidas[`${hoje.dataKey}_${t.id}`]);
-        msg += `
-`;
-        if (pendentes.length > 0) {
-          msg += `*Tarefas em aberto (${pendentes.length}):*
-`;
-          pendentes.forEach(t => {
-            const respTxt = t.grupo === "Equipe"
-              ? "Equipe"
-              : infoDia.responsaveis[t.grupo].map(n => NOMES_CURTOS[n]).join(" / ");
-            msg += `- [${t.grupo}] ${t.titulo} (${respTxt})
-`;
-          });
-        } else {
-          msg += `✅ *Todas as ${state.tarefas.length} tarefas do dia foram concluídas!*
-`;
-        }
-      } else {
-        const minhas = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, infoDia));
-        const feitas = minhas.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
-        const pct = minhas.length ? Math.round((feitas / minhas.length) * 100) : 0;
-        const emAberto = minhas.filter(t => !state.concluidas[`${hoje.dataKey}_${t.id}`]);
-        msg += `📊 Meu progresso: ${feitas}/${minhas.length} (${pct}%)
-
-`;
-        if (emAberto.length > 0) {
-          msg += `*Minhas tarefas em aberto (${emAberto.length}):*
-`;
-          emAberto.forEach(t => { msg += `- ${t.titulo}
-`; });
-        } else {
-          msg += `✅ *Concluí todas as minhas tarefas de hoje!*
-`;
-        }
-      }
-
-      const pendAbertas = state.pendencias.filter(p => !p.resolvida);
-      if (pendAbertas.length > 0) {
-        msg += `
-*Pendências abertas (${pendAbertas.length}):*
-`;
-        pendAbertas.forEach(p => { msg += `• [${p.prio}] ${p.texto}
-`; });
-      }
-
-      window.open(`https://wa.me/5573981120675?text=${encodeURIComponent(msg)}`, "_blank");
+    // PINS & MODAIS
+    window.abrirModalTrocarPin = () => { document.getElementById("modal-trocar-pin").classList.remove("hidden"); };
+    window.fecharModalTrocarPin = () => document.getElementById("modal-trocar-pin").classList.add("hidden");
+    window.salvarNovoPin = () => {
+      const atual = document.getElementById("pin-atual-input").value.trim();
+      const novo = document.getElementById("pin-novo-input").value.trim();
+      const conf = document.getElementById("pin-confirma-input").value.trim();
+      const erro = document.getElementById("trocar-pin-erro");
+      if (atual !== (state.pins[usuarioLogado] || "1234")) { erro.innerText = "PIN atual incorreto."; return; }
+      if (!/^\d{4}$/.test(novo)) { erro.innerText = "Use 4 números."; return; }
+      if (novo !== conf) { erro.innerText = "Confirmação diferente."; return; }
+      state.pins[usuarioLogado] = novo;
+      salvarEstado();
+      fecharModalTrocarPin();
+      mostrarToast("PIN alterado!");
     };
-
-    // MODAL PWA
+    window.abrirModalEsqueciPin = () => document.getElementById("modal-esqueci-pin").classList.remove("hidden");
+    window.fecharModalEsqueciPin = () => document.getElementById("modal-esqueci-pin").classList.add("hidden");
+    window.pedirResetWhatsApp = () => { window.open(`https://wa.me/5573981120675?text=${encodeURIComponent("Olá Uri! Esqueci meu PIN do app WENSE.")}`, "_blank"); fecharModalEsqueciPin(); };
+    window.redefinirMeuPinPadrao = () => { if (!usuarioSelecionado) return; state.pins[usuarioSelecionado] = "1234"; salvarEstado(); fecharModalEsqueciPin(); mostrarToast("PIN voltou para 1234"); };
+    window.resetarPinsEquipe = () => { if (!confirm("Resetar todos os PINs para 1234?")) return; state.pins = { ...PINS_PADRAO }; salvarEstado(); mostrarToast("PINs resetados"); };
     window.abrirModalInstalar = () => document.getElementById("modal-instalar").classList.remove("hidden");
     window.fecharModalInstalar = () => document.getElementById("modal-instalar").classList.add("hidden");
 
-    // RENDERIZAÇÃO PRINCIPAL
+    // WHATSAPP
+    window.enviarRelatorioWhatsApp = () => {
+      const dia = getDiaAtivo();
+      const infoBase = obterAtribuicoesBase(dia);
+      const isAdmin = usuarioLogado === "Uri";
+      let msg = `*CHECKLIST OPERACIONAL • LOJA WENSE*
+📅 ${dia.tituloCompleto}
+👤 ${NOMES_DISPLAY[usuarioLogado]}
+
+`;
+      if (isAdmin) {
+        ["Beto", "Lucas", "Joselito"].forEach(v => {
+          if (infoBase.folga === v) msg += `• ${NOMES_CURTOS[v]}: FOLGA
+`;
+          else {
+            const tv = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, v, dia, infoBase));
+            const fv = tv.filter(t => state.concluidas[`${dia.dayKey}_${t.id}`]).length;
+            msg += `• ${NOMES_CURTOS[v]}: ${fv}/${tv.length}
+`;
+          }
+        });
+      } else {
+        const minhas = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, dia, infoBase));
+        const feitas = minhas.filter(t => state.concluidas[`${dia.dayKey}_${t.id}`]).length;
+        msg += `📊 Meu progresso: ${feitas}/${minhas.length}
+`;
+      }
+      window.open(`https://wa.me/5573981120675?text=${encodeURIComponent(msg)}`, "_blank");
+    };
+
     function renderizarTudo() {
       if (!usuarioLogado) return;
-      const hoje = getHojeInfo();
-      const infoDia = obterAtribuicoesDeHoje(hoje);
+      const dia = getDiaAtivo();
+      const infoBase = obterAtribuicoesBase(dia);
       const isAdmin = usuarioLogado === "Uri";
 
-      document.getElementById("auto-date-text").innerText = hoje.tituloCompleto;
-      document.getElementById("auto-week-label").innerText = `Semana ${hoje.semana} do Ciclo 5x2`;
+      document.getElementById("auto-date-text").innerText = dia.tituloCompleto;
+      document.getElementById("auto-week-label").innerText = `Semana ${dia.semana} • ${DIAS_NOMES[dia.diaEscala]}`;
+      document.getElementById("btn-voltar-hoje").classList.toggle("hidden", !dia.isSim);
+
+      // Mensagem diária
+      const seed = (dia.semana * 10 + ["Seg", "Ter", "Qua", "Qui", "Sex", "Sab"].indexOf(dia.diaEscala) + quoteOffset) % MENSAGENS_DIARIAS.length;
+      document.getElementById("daily-quote-text").innerText = MENSAGENS_DIARIAS[seed];
+
+      // Navegador Admin
+      const nav = document.getElementById("admin-date-navigator");
+      nav.classList.toggle("hidden", !isAdmin);
+      if (isAdmin) {
+        document.querySelectorAll(".sim-sem-btn").forEach(b => {
+          const active = Number(b.dataset.simSem) === dia.semana;
+          b.className = `sim-sem-btn py-1.5 rounded-xl text-[10px] font-black border ${active ? "bg-wense border-[#FF4A40] text-white" : "bg-black/50 border-white/10 text-neutral-400"}`;
+        });
+        document.querySelectorAll(".sim-dia-btn").forEach(b => {
+          const active = b.dataset.simDia === dia.diaEscala;
+          b.className = `sim-dia-btn py-1.5 rounded-lg text-[10px] font-black border ${active ? "bg-amber-400 border-amber-300 text-black" : "bg-black/50 border-white/10 text-neutral-400"}`;
+        });
+      }
 
       // Banner de Folga
       const folgaBanner = document.getElementById("folga-banner");
-      if (hoje.ehDomingo) {
-        folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-sky-500/10 border border-sky-500/30 text-sky-200";
-        folgaBanner.innerHTML = `<i class="bi bi-moon-stars-fill text-sky-400 text-sm"></i><span>Hoje é domingo (exibindo escala de referência de segunda-feira).</span>`;
-      } else if (isAdmin) {
-        if (infoDia.folga) {
-          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-200";
-          folgaBanner.innerHTML = `<i class="bi bi-sun-fill text-amber-400 text-sm"></i><span>Folga de hoje: <strong>${NOMES_DISPLAY[infoDia.folga]}</strong> — tarefas do grupo diluídas.</span>`;
-        } else {
-          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 text-emerald-200";
-          folgaBanner.innerHTML = `<i class="bi bi-people-fill text-emerald-400 text-sm"></i><span>Equipe completa em loja hoje (sem folgas).</span>`;
-        }
+      if (infoBase.folga) {
+        folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-200";
+        folgaBanner.innerHTML = `<i class="bi bi-sun-fill text-amber-400"></i><span>Folga do dia: <strong>${NOMES_DISPLAY[infoBase.folga]}</strong></span>`;
       } else {
-        if (infoDia.folga === usuarioLogado) {
-          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-amber-500/15 border border-amber-500/40 text-amber-200";
-          folgaBanner.innerHTML = `<i class="bi bi-umbrella-fill text-amber-400 text-sm"></i><span><strong>Hoje é a sua folga!</strong> Bom descanso.</span>`;
-        } else if (infoDia.folga) {
-          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-200";
-          folgaBanner.innerHTML = `<i class="bi bi-arrow-repeat text-amber-400 text-sm"></i><span>Dia com escala reduzida — suas tarefas já incluem o apoio necessário.</span>`;
-        } else {
-          folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 text-emerald-200";
-          folgaBanner.innerHTML = `<i class="bi bi-check2-circle text-emerald-400 text-sm"></i><span>Suas funções do dia estão carregadas abaixo.</span>`;
-        }
+        folgaBanner.className = "rounded-2xl px-3 py-2 mb-3 text-[11px] flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/25 text-emerald-200";
+        folgaBanner.innerHTML = `<i class="bi bi-people-fill text-emerald-400"></i><span>Equipe completa em loja hoje.</span>`;
       }
 
-      // PAINEL ADMIN: Progresso Individual por Vendedor
+      // Resumo Admin
       const adminSummary = document.getElementById("admin-seller-summary");
       const sellerBadge = document.getElementById("seller-my-badge");
       if (isAdmin) {
         adminSummary.classList.remove("hidden");
         sellerBadge.classList.add("hidden");
-        adminSummary.innerHTML = `
-          <div class="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider px-0.5">Acompanhamento Individual</div>
-          <div class="grid grid-cols-3 gap-2">
-            ${["Beto", "Lucas", "Joselito"].map(v => {
-              const emFolga = infoDia.folga === v;
-              if (emFolga) {
-                return `
-                  <div class="rounded-2xl p-2.5 bg-amber-500/10 border border-amber-500/30 text-center">
-                    <div class="text-xs font-extrabold text-white">${NOMES_CURTOS[v]}</div>
-                    <div class="text-[9px] font-black text-amber-400 uppercase mt-1">Folga</div>
-                  </div>
-                `;
-              }
-              const tv = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, v, infoDia));
-              const fv = tv.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
-              const pend = tv.length - fv;
-              const pctV = tv.length ? Math.round((fv / tv.length) * 100) : 0;
-              const ok = pend === 0;
-              return `
-                <div onclick="filtrarGrupo('${v}')" class="cursor-pointer rounded-2xl p-2.5 border transition-all ${ok ? "bg-emerald-500/10 border-emerald-500/40" : "bg-black/50 border-white/10 hover:border-[#FF4A40]/50"}">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold text-white">${NOMES_CURTOS[v]}</span>
-                    <span class="text-[9px] font-black ${ok ? "text-emerald-400" : "text-[#FF4A40]"}">${fv}/${tv.length}</span>
-                  </div>
-                  <div class="w-full h-1.5 bg-black/70 rounded-full overflow-hidden mt-1.5">
-                    <div class="h-full ${ok ? "bg-emerald-400" : "bg-wense"}" style="width: ${pctV}%"></div>
-                  </div>
-                  <div class="text-[9px] font-bold mt-1 ${ok ? "text-emerald-400" : "text-amber-300"}">
-                    ${ok ? "Concluído" : `${pend} pend.`}
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        `;
+        adminSummary.innerHTML = `<div class="grid grid-cols-3 gap-2">` + ["Beto", "Lucas", "Joselito"].map(v => {
+          if (infoBase.folga === v) return `<div class="rounded-2xl p-2.5 bg-amber-500/10 border border-amber-500/30 text-center"><div class="text-xs font-extrabold text-white">${NOMES_CURTOS[v]}</div><div class="text-[9px] font-black text-amber-400 uppercase mt-1">Folga</div></div>`;
+          const tv = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, v, dia, infoBase));
+          const fv = tv.filter(t => state.concluidas[`${dia.dayKey}_${t.id}`]).length;
+          const pctV = tv.length ? Math.round((fv / tv.length) * 100) : 0;
+          return `<div onclick="filtrarGrupo('${v}')" class="cursor-pointer rounded-2xl p-2.5 bg-black/50 border border-white/10"><div class="flex justify-between"><span class="text-xs font-extrabold text-white">${NOMES_CURTOS[v]}</span><span class="text-[9px] font-black text-[#FF4A40]">${fv}/${tv.length}</span></div><div class="w-full h-1.5 bg-black/70 rounded-full overflow-hidden mt-1.5"><div class="h-full bg-wense" style="width:${pctV}%"></div></div></div>`;
+        }).join("") + `</div>`;
       } else {
         adminSummary.classList.add("hidden");
-        const meuGrupo = ["A", "B", "C"].find(g => infoDia.base[g] === usuarioLogado);
-        const descGrupos = { A: "Reposição & Estoque", B: "Limpeza, Estúdio & Elétrica", C: "Instrumentos, Balcão & Layout" };
         sellerBadge.classList.remove("hidden");
-        sellerBadge.innerHTML = infoDia.folga === usuarioLogado
-          ? ""
-          : `
-            <div class="rounded-2xl p-2.5 bg-black/50 border border-white/10 flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-xl bg-[#FF4A40]/20 text-[#FF4A40] border border-[#FF4A40]/30 flex items-center justify-center text-xs font-black">${meuGrupo || "★"}</span>
-                <div>
-                  <div class="text-xs font-extrabold text-white">Seu Grupo: ${meuGrupo ? "Grupo " + meuGrupo : "Equipe"}</div>
-                  <div class="text-[10px] text-neutral-400">${meuGrupo ? descGrupos[meuGrupo] : "Tarefas gerais"}</div>
-                </div>
-              </div>
-              <span class="text-[10px] font-bold text-neutral-400"><i class="bi bi-lock-fill"></i> Só suas funções</span>
-            </div>
-          `;
+        const qtd = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, dia, infoBase)).length;
+        sellerBadge.innerHTML = `<div class="rounded-2xl p-2.5 bg-black/50 border border-white/10 flex items-center justify-between text-xs"><span class="font-extrabold text-white">Suas funções hoje</span><span class="font-black text-[#FF4A40]">${qtd} tarefas</span></div>`;
       }
 
-      // Barra de Progresso Principal
-      const tarefasProgresso = isAdmin
-        ? state.tarefas
-        : (infoDia.folga === usuarioLogado ? [] : state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, infoDia)));
-      const total = tarefasProgresso.length;
-      const feitas = tarefasProgresso.filter(t => state.concluidas[`${hoje.dataKey}_${t.id}`]).length;
-      const pct = total ? Math.round((feitas / total) * 100) : 0;
-
-      document.getElementById("progress-title").innerHTML = isAdmin
-        ? `<i class="bi bi-graph-up-arrow text-[#FF4A40]"></i> Progresso geral da loja`
-        : `<i class="bi bi-graph-up-arrow text-[#FF4A40]"></i> Meu progresso hoje`;
-      document.getElementById("progress-label").innerText = `${feitas}/${total} (${pct}%)`;
+      // Progresso
+      const tarefasProg = isAdmin ? state.tarefas : state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, dia, infoBase));
+      const feitas = tarefasProg.filter(t => state.concluidas[`${dia.dayKey}_${t.id}`]).length;
+      const pct = tarefasProg.length ? Math.round((feitas / tarefasProg.length) * 100) : 0;
+      document.getElementById("progress-label").innerText = `${feitas}/${tarefasProg.length} (${pct}%)`;
       document.getElementById("progress-bar").style.width = `${pct}%`;
 
       // Abas
       document.querySelectorAll(".tab-btn").forEach(btn => {
-        if (btn.id === "tab-admin-btn" && !isAdmin) {
-          btn.classList.add("hidden");
-          return;
-        }
+        if (btn.id === "tab-admin-btn" && !isAdmin) return btn.classList.add("hidden");
         const active = btn.dataset.tab === abaAtual;
         btn.className = active
-          ? "tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border border-[#FF4A40] bg-[#FF4A40]/20 text-white flex items-center justify-center gap-1 shadow"
-          : "tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border border-white/10 glass-card text-neutral-400 hover:text-white flex items-center justify-center gap-1";
+          ? "tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border border-[#FF4A40] bg-[#FF4A40]/20 text-white flex items-center justify-center gap-1"
+          : "tab-btn whitespace-nowrap px-2 py-2.5 rounded-2xl text-[11px] font-extrabold border border-white/10 glass-card text-neutral-400 flex items-center justify-center gap-1";
       });
       document.getElementById("view-checklist").classList.toggle("hidden", abaAtual !== "checklist");
       document.getElementById("view-pendencias").classList.toggle("hidden", abaAtual !== "pendencias");
       document.getElementById("view-admin").classList.toggle("hidden", abaAtual !== "admin");
 
-      // Filtros (somente Admin vê os filtros de outros funcionários/grupos)
+      // Filtros Admin
       const adminFilters = document.getElementById("admin-group-filters");
       adminFilters.classList.toggle("hidden", !isAdmin);
       if (isAdmin) {
         document.querySelectorAll(".grp-btn").forEach(btn => {
           const active = btn.dataset.grp === filtroAdmin;
           btn.className = active
-            ? "grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border border-[#FF4A40] bg-wense text-white shadow"
-            : "grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04] text-neutral-400 hover:text-white";
+            ? "grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border border-[#FF4A40] bg-wense text-white"
+            : "grp-btn whitespace-nowrap text-[11px] font-extrabold px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04] text-neutral-400";
         });
       }
 
-      // Lista de Tarefas
+      // Lista por Etapa
       const container = document.getElementById("tasks-container");
       container.innerHTML = "";
-      let filtradas = [];
+      let filtradas = isAdmin
+        ? state.tarefas.filter(t => filtroAdmin === "TodosGrupos" ? true : (["Beto", "Lucas", "Joselito"].includes(filtroAdmin) ? tarefaPertenceAoVendedor(t, filtroAdmin, dia, infoBase) : t.grupo === filtroAdmin))
+        : state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, dia, infoBase));
 
-      if (isAdmin) {
-        filtradas = state.tarefas.filter(t => {
-          if (filtroAdmin === "TodosGrupos") return true;
-          if (["Beto", "Lucas", "Joselito"].includes(filtroAdmin)) return tarefaPertenceAoVendedor(t, filtroAdmin, infoDia);
-          return t.grupo === filtroAdmin;
-        });
-      } else if (infoDia.folga === usuarioLogado) {
-        filtradas = [];
-      } else {
-        filtradas = state.tarefas.filter(t => tarefaPertenceAoVendedor(t, usuarioLogado, infoDia));
-      }
+      const etapasOrdem = [
+        { key: "Abertura", label: "1. Abertura da Loja", icon: "bi-sunrise-fill", color: "text-amber-400" },
+        { key: "Expediente", label: "2. Durante o Expediente", icon: "bi-lightning-charge-fill", color: "text-[#FF4A40]" },
+        { key: "Fechamento", label: "3. Fechamento da Loja", icon: "bi-moon-stars-fill", color: "text-sky-400" }
+      ];
 
-      if (filtradas.length === 0) {
-        container.innerHTML = infoDia.folga === usuarioLogado && !isAdmin
-          ? `<div class="glass-card rounded-2xl p-6 text-center text-xs text-amber-200"><i class="bi bi-sun-fill text-2xl text-amber-400 block mb-2"></i>Você está de folga hoje. Aproveite seu descanso!</div>`
-          : `<div class="glass-card rounded-2xl p-6 text-center text-xs text-neutral-400">Nenhuma tarefa neste filtro para hoje.</div>`;
-      }
+      etapasOrdem.forEach(et => {
+        const daEtapa = filtradas.filter(t => (t.etapa || "Expediente") === et.key);
+        if (daEtapa.length === 0) return;
+        const feitasEt = daEtapa.filter(t => state.concluidas[`${dia.dayKey}_${t.id}`]).length;
+        const header = document.createElement("div");
+        header.className = "flex items-center justify-between px-1 pt-1";
+        header.innerHTML = `<span class="text-[11px] font-black uppercase tracking-wider ${et.color} flex items-center gap-1.5"><i class="bi ${et.icon}"></i> ${et.label}</span><span class="text-[10px] font-bold ${feitasEt === daEtapa.length ? "text-emerald-400" : "text-neutral-500"}">${feitasEt}/${daEtapa.length}</span>`;
+        container.appendChild(header);
 
-      filtradas.forEach(t => {
-        const key = `${hoje.dataKey}_${t.id}`;
-        const done = state.concluidas[key];
-        const isDil = t.grupo !== "Equipe" && infoDia.diluido[t.grupo];
-        const respLabel = isAdmin
-          ? (t.grupo === "Equipe" ? "Equipe" : infoDia.responsaveis[t.grupo].map(n => NOMES_CURTOS[n]).join(" / "))
-          : (t.grupo === "Equipe" ? "Equipe" : "Sua função");
-
-        const div = document.createElement("div");
-        div.onclick = () => toggleTarefa(t.id);
-        div.className = `task-card cursor-pointer rounded-2xl p-3.5 border ${done ? "done" : "glass-card"} flex items-start gap-3`;
-        div.innerHTML = `
-          <div class="mt-0.5 w-6 h-6 rounded-xl flex items-center justify-center shrink-0 border transition-all ${done ? "bg-emerald-500 border-emerald-400 text-black shadow-sm" : "border-white/20 bg-black/50"}">
-            ${done ? '<i class="bi bi-check-lg text-sm font-black"></i>' : ''}
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-[13px] font-bold leading-snug ${done ? "line-through text-neutral-400" : "text-white"}">${t.titulo}</p>
-            <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] font-bold">
-              <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-neutral-300">${t.grupo === "Equipe" ? "Equipe" : "Grupo " + t.grupo}</span>
-              <span class="px-2 py-0.5 rounded-md bg-white/5 text-neutral-400">${t.tag}</span>
-              <span class="px-2 py-0.5 rounded-md ${isDil ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" : "bg-white/5 text-neutral-300"}">
-                <i class="bi bi-person-fill"></i> ${respLabel}
-              </span>
-              ${done ? `<span class="text-emerald-400 ml-auto font-extrabold"><i class="bi bi-check2-all"></i> ${NOMES_CURTOS[done.por] || done.por} • ${done.hora}</span>` : ''}
+        daEtapa.forEach(t => {
+          const done = state.concluidas[`${dia.dayKey}_${t.id}`];
+          const resp = obterResponsaveisTarefa(t, dia, infoBase);
+          const div = document.createElement("div");
+          div.onclick = () => toggleTarefa(t.id);
+          div.className = `task-card cursor-pointer rounded-2xl p-3.5 border ${done ? "done" : "glass-card"} flex items-start gap-3`;
+          div.innerHTML = `
+            <div class="mt-0.5 w-6 h-6 rounded-xl flex items-center justify-center shrink-0 border ${done ? "bg-emerald-500 border-emerald-400 text-black" : "border-white/20 bg-black/50"}">
+              ${done ? '<i class="bi bi-check-lg text-sm font-black"></i>' : ''}
             </div>
-          </div>
-        `;
-        container.appendChild(div);
+            <div class="flex-1 min-w-0">
+              <p class="text-[13px] font-bold leading-snug ${done ? "line-through text-neutral-400" : "text-white"}">${t.titulo}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] font-bold">
+                <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-neutral-300">${t.grupo === "Equipe" ? "Equipe" : "Grupo " + t.grupo}</span>
+                <span class="px-2 py-0.5 rounded-md ${resp.realocada ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-white/5 text-neutral-300"}">
+                  <i class="bi bi-person-fill"></i> ${isAdmin ? resp.label : (resp.realocada ? "Realocada pra você" : "Sua função")}
+                </span>
+                ${done ? `<span class="text-emerald-400 ml-auto font-extrabold">${NOMES_CURTOS[done.por] || done.por} • ${done.hora}</span>` : ''}
+              </div>
+            </div>
+            ${isAdmin ? `<button onclick="event.stopPropagation(); abrirModalRealocar();" title="Realocar tarefa" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-[#FF4A40]/20 text-neutral-400 hover:text-[#FF4A40] flex items-center justify-center shrink-0"><i class="bi bi-arrow-left-right text-xs"></i></button>` : ''}
+          `;
+          container.appendChild(div);
+        });
       });
 
       // Pendências
       const abertas = state.pendencias.filter(p => !p.resolvida).length;
-      const temResolvidas = state.pendencias.some(p => p.resolvida);
       document.getElementById("pendencias-badge").innerText = abertas;
-      document.getElementById("btn-limpar-resolvidas").classList.toggle("hidden", !temResolvidas);
-
+      document.getElementById("btn-limpar-resolvidas").classList.toggle("hidden", !state.pendencias.some(p => p.resolvida));
       const pCont = document.getElementById("pendencias-container");
-      pCont.innerHTML = "";
-      if (state.pendencias.length === 0) {
-        pCont.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-xs text-neutral-400">Nenhuma pendência registrada 🎉</div>`;
-      }
+      pCont.innerHTML = state.pendencias.length === 0 ? `<div class="glass-card rounded-2xl p-6 text-center text-xs text-neutral-400">Nenhuma pendência registrada 🎉</div>` : "";
       state.pendencias.forEach(p => {
-        const prioBadge = p.prio === "Urgente"
-          ? "text-red-400 border-red-500/40 bg-red-500/15"
-          : p.prio === "Alta"
-            ? "text-amber-300 border-amber-500/40 bg-amber-500/15"
-            : "text-neutral-300 border-white/10 bg-white/5";
         const div = document.createElement("div");
         div.onclick = () => togglePendencia(p.id);
-        div.className = `cursor-pointer rounded-2xl p-3.5 border transition-all ${p.resolvida ? "opacity-55 border-emerald-500/30 bg-emerald-950/10" : "glass-card"} flex items-start gap-3`;
+        div.className = `cursor-pointer rounded-2xl p-3.5 border ${p.resolvida ? "opacity-55 border-emerald-500/30" : "glass-card"} flex items-start gap-3`;
         div.innerHTML = `
-          <div class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${p.resolvida ? "bg-emerald-500 border-emerald-400 text-black" : "border-white/25"}">
-            ${p.resolvida ? '<i class="bi bi-check text-xs font-black"></i>' : ''}
-          </div>
+          <div class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 border ${p.resolvida ? "bg-emerald-500 border-emerald-400 text-black" : "border-white/25"}">${p.resolvida ? '<i class="bi bi-check text-xs font-black"></i>' : ''}</div>
           <div class="flex-1 min-w-0">
             <p class="text-[13px] font-bold ${p.resolvida ? "line-through text-neutral-400" : "text-white"}">${p.texto}</p>
-            <div class="flex items-center gap-2 mt-1.5 text-[10px]">
-              <span class="px-2 py-0.5 rounded-md border font-extrabold ${prioBadge}">${p.prio}</span>
-              <span class="text-neutral-400">por ${p.autor}</span>
-            </div>
+            <div class="text-[10px] text-neutral-400 mt-1">${p.prio} • por ${p.autor}</div>
           </div>
-          <button onclick="excluirPendencia(event, '${p.id}')" title="Excluir pendência" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-red-500/20 text-neutral-500 hover:text-red-400 flex items-center justify-center shrink-0 transition-all">
-            <i class="bi bi-trash3 text-xs"></i>
-          </button>
+          <button onclick="excluirPendencia(event, '${p.id}')" class="w-7 h-7 rounded-lg bg-white/5 text-neutral-500 hover:text-red-400 flex items-center justify-center"><i class="bi bi-trash3 text-xs"></i></button>
         `;
         pCont.appendChild(div);
       });
